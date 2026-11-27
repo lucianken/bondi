@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "red"
+version = "0.0.0"
+description = "Reglas y referencia de inferencia de la red de bondi (asignación, sentido, recorridos, entradas del modelo)"
+requires-python = ">=3.13,<3.14"
+# Dependencias de ejecución. Todo import de `red` que no sea librería estándar ni `red` mismo
+# tiene que figurar acá (lo verifica tools/chequeo_imports.py).
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "ruff>=0.8",
+  "vulture>=2.13",
+]
+
+[tool.setuptools.packages.find]
+include = ["red*"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["red", "tools", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tools"]
+
+[tool.vulture]
+paths = ["red", "tools", "tests"]
+min_confidence = 60
+
+# Nombre de la distribución en PyPI -> nombre con que se importa, cuando difieren.
+# Ejemplo: pyyaml = "yaml"
+[tool.chequeo-imports.alias]

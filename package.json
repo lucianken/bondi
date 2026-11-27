@@ -1,0 +1,32 @@
+{
+  "name": "bondi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Producto bondi: predicción de colectivos de Buenos Aires (app, backend y red)",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "services/*"
+  ],
+  "scripts": {
+    "typecheck": "node scripts/typecheck.mjs",
+    "knip": "knip",
+    "limites": "depcruise --config .dependency-cruiser.cjs packages apps services && node scripts/chequeo-limites.mjs",
+    "test": "vitest run --passWithNoTests",
+    "claude-md": "node scripts/chequeo-claude-md.mjs",
+    "reporte-lab": "node scripts/reporte-lab.mjs",
+    "e2e": "npm run e2e --workspace @bondi/web",
+    "check": "npm run typecheck && npm run knip && npm run limites && npm test && npm run claude-md && npm run reporte-lab"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "dependency-cruiser": "^17.0.0",
+    "knip": "^5.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.12"
+  }
+}

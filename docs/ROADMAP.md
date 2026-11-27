@@ -159,10 +159,10 @@ docs/                   ROADMAP, ADR, contratos, specs
 
 | ID | Tarea | Depende de | Estado |
 |---|---|---|---|
-| F0.1 | Repo `bondi` con la estructura, CI y las reglas anti-deuda | — | sin empezar |
-| F0.2 | ADR 0001–0008 escritas y aprobadas | — | sin empezar |
-| F0.3 | Specs de comportamiento extraídas del `CLAUDE.md` de `proyectoconsola` | — | sin empezar |
-| F0.4 | Inventario de porte de `proyectoconsola` y de lo de producción de `prediccion colectivos` | F0.3 | sin empezar |
+| F0.1 | Repo `bondi` con la estructura, CI y las reglas anti-deuda | — | hecho 2026-11-27 (chequeos locales en verde; CI de GitHub sin correr todavía) |
+| F0.2 | ADR 0001–0008 escritas y aprobadas | — | escritas 2026-11-27; **pendientes de aprobación del usuario** |
+| F0.3 | Specs de comportamiento extraídas del `CLAUDE.md` de `proyectoconsola` | — | hecho 2026-11-27; 6 decisiones abiertas en `docs/specs/prediccion.md` y `no-portado.md` |
+| F0.4 | Inventario de porte de `proyectoconsola` y de lo de producción de `prediccion colectivos` | F0.3 | hecho 2026-11-27; 11 preguntas abiertas en `docs/porte.md` («Para decidir con el usuario») |
 | F1.1 | Contrato del paquete de datos y paquete v0 | F0.2 | sin empezar |
 | F1.2 | `LABEL_LINE_MAP`, pendientes y su ciclo de resolución a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.3 | Recorridos, paradas y sus scripts a `red/datos/` (en el corte) | F3.8 | sin empezar |
@@ -255,7 +255,7 @@ Camino crítico: F0.1 → F1.5 → F1.6/F1.7 → F2.1 → F3.6 → F4 → F6. Si
 
 **F1.4 Contrato de estado del coche.** `docs/contratos/estado.md` (ver "Contratos", punto 3): forma del campo, cómo el servicio recibe el lote (red interna del Compose, nunca expuesto), tiempo máximo de respuesta por lote, versión. El parche de ramal de CuandoSubo no entra: efecto medido de no tenerlo, MAE del próximo coche en la banda 3–7 min 107 s contra 94 s, en las 12 líneas que cubría (6 días; ARQUITECTURA §5). El usuario aceptó lanzar sin el parche.
 
-**F1.5 Paquete Python `red`.** Las reglas y la referencia de inferencia, movidas desde `prediccion colectivos` con sus tests (ver F0.4). `prediccion colectivos` pasa a importarlo por versión (`pip install` desde el tag de `bondi`) y registra la versión en datasets y corridas. Prueba de que no cambió nada: el pipeline y el replay de `prediccion colectivos` dan los mismos resultados con el paquete importado que con su código anterior, sobre un día fijo.
+**F1.5 Paquete Python `red`.** Las reglas y la referencia de inferencia, movidas desde `prediccion colectivos` con sus tests (ver F0.4). `prediccion colectivos` pasa a importarlo por versión (`pip install` desde el tag de `bondi`) y registra la versión en datasets y corridas. Prueba de que no cambió nada: el pipeline y el replay de `prediccion colectivos` dan los mismos resultados con el paquete importado que con su código anterior, sobre un día fijo. El replay tiene que importar `red` en vez de sus copias fijadas en `prediccion/replay/pinned/` (la copia de `path_reference` ya difiere de la viva), si no la prueba no ejercita lo que se muda. Antes de abrir la ventana, el trabajo sin commitear de `prediccion colectivos` (replay, `prior_ramal`) tiene que estar commiteado. Riesgos y dependencias exactas (export que arrastra código del A3 y del tránsito, `ShapeIndex`/`ShapeGeo`, rutas fijas a `proyectoconsola`, espejo de `LABEL_LINE_MAP` que lee el grabador de CuandoSubo): `docs/porte.md` §2.1–2.2.
 
 **F1.6 Armado del paquete en `red/paquete/`.** Del checkpoint al paquete publicado: export ONNX (con la verificación de la referencia contra el modelo entrenado, como hoy), archivos por línea con los recorridos de la fuente vigente (`proyectoconsola` hasta el corte, `red/datos/` después), fixture de paridad para el `core` (generado en CI, sin archivos grandes en `.gitignore`), validador (hashes, versiones de contrato, cada línea habilitada presente en el modelo, `stops_m` si el modelo los pide, colores, solo líneas 1–199, `LABEL_LINE_MAP` sin solapamientos de vigencia, **recorridos de dibujo idénticos a los del modelo**) y publicación en el almacenamiento de objetos. Base: `export_path_onnx.py`, `gen_path_parity_fixture.py`, `instalar_modelo.js`.
 
