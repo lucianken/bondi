@@ -4,14 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "red"
-version = "0.0.0"
+version = "0.1.0"
 description = "Reglas y referencia de inferencia de la red de bondi (asignación, sentido, recorridos, entradas del modelo)"
 requires-python = ">=3.13,<3.14"
 # Dependencias de ejecución. Todo import de `red` que no sea librería estándar ni `red` mismo
-# tiene que figurar acá (lo verifica tools/chequeo_imports.py).
-dependencies = []
+# tiene que figurar acá o en un extra (lo verifica tools/chequeo_imports.py). Base: solo numpy (el servicio de estado
+# instala `red` sin extras).
+dependencies = ["numpy>=2.3"]
 
 [project.optional-dependencies]
+# Corre la red ONNX en la referencia de inferencia (`path_reference.Bundle.session`).
+referencia = ["onnxruntime>=1.26"]
+# Modo `fast` de `geometria.ShapeIndex` (KD-tree).
+proyeccion = ["scipy>=1.17"]
 dev = [
   "pytest>=8",
   "ruff>=0.8",
@@ -29,13 +34,36 @@ src = ["red", "tools", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
+# Módulos movidos tal cual desde `prediccion colectivos` (F1.5): se mantienen sin reformatear para que el `diff` contra
+# el original muestre solo imports, rutas y los extras de la spec (docs/specs/red-reglas.md). Se formatean y se quitan
+# de estas listas cuando se cierra la ventana de mudanza (originales borrados en `prediccion colectivos`).
+[tool.ruff.lint.isort]
+known-first-party = ["red"]
+known-local-folder = ["sintetico", "chequeo_imports"]
+
+[tool.ruff.lint.per-file-ignores]
+"red/{geo_assign,path_reference,stops,geometria,label_map,tiempo}.py" = ["E501", "UP037", "F841", "B905"]
+
+[tool.ruff.format]
+exclude = ["red/{geo_assign,path_reference,stops,geometria,label_map,tiempo}.py"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tools"]
+# La equivalencia contra prediccion colectivos es local (necesita su código y datos): se corre con
+# `pytest -m equivalencia` (ver README).
+addopts = "-m 'not equivalencia'"
+markers = ["equivalencia: compara red con el código original de prediccion colectivos (local, no CI)"]
 
 [tool.vulture]
 paths = ["red", "tools", "tests"]
 min_confidence = 60
+# Nombres de `red` que no usa ningún módulo ni test de `red` pero sí sus consumidores:
+#   MIN_COMPAT_FRAC  regla del pipeline de entrenamiento (prediccion colectivos, v2/day.py)
+#   short_name       atributo de path_reference.Shape que leen el replay y los experimentos
+#   B                variable local sin uso en path_reference.run_network (código movido tal cual)
+#   pytestmark       convención de pytest (marcador de módulo)
+ignore_names = ["MIN_COMPAT_FRAC", "short_name", "B", "pytestmark"]
 
 # Nombre de la distribución en PyPI -> nombre con que se importa, cuando difieren.
 # Ejemplo: pyyaml = "yaml"
