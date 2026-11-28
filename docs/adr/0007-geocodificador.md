@@ -1,6 +1,6 @@
 # 0007. Geocodificador
 
-**Estado: propuesta (2026-11-27), pendiente de aprobación del usuario**
+**Estado: aprobada como dirección (2026-11-27); el detalle (proveedor, términos, alcance) se decide en F7, no antes**
 
 ## Contexto
 

@@ -20,14 +20,14 @@ Una ADR registra una decisión de arquitectura de `bondi`: el problema, qué se 
 
 | ADR | Tema | Estado |
 |---|---|---|
-| [0001](0001-frontend.md) | Frontend | propuesta (2026-11-27) |
-| [0002](0002-servidor.md) | Servidor | propuesta (2026-11-27) |
-| [0003](0003-limites-y-paquete.md) | Límites entre partes y paquete de datos | propuesta (2026-11-27) |
-| [0004](0004-android.md) | Android | propuesta (2026-11-27) |
-| [0005](0005-mapa-base.md) | Mapa base | propuesta (2026-11-27) |
-| [0006](0006-estado-del-coche.md) | Estado del coche (asignación y ramal) | propuesta (2026-11-27) |
-| [0007](0007-geocodificador.md) | Geocodificador | propuesta (2026-11-27) |
-| [0008](0008-producto-y-laboratorio.md) | Producto y laboratorio | propuesta (2026-11-27) |
+| [0001](0001-frontend.md) | Frontend | aprobada (2026-11-27) |
+| [0002](0002-servidor.md) | Servidor | aprobada (2026-11-27) |
+| [0003](0003-limites-y-paquete.md) | Límites entre partes y paquete de datos | aprobada (2026-11-27) |
+| [0004](0004-android.md) | Android | aprobada (2026-11-27) |
+| [0005](0005-mapa-base.md) | Mapa base | aprobada (2026-11-27) |
+| [0006](0006-estado-del-coche.md) | Estado del coche (asignación y ramal) | aprobada con un cambio (2026-11-27) |
+| [0007](0007-geocodificador.md) | Geocodificador | aprobada como dirección; detalle en F7 (2026-11-27) |
+| [0008](0008-producto-y-laboratorio.md) | Producto y laboratorio | aprobada (2026-11-27) |
 
 ## Plantilla
 

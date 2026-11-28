@@ -1,6 +1,6 @@
 # 0006. Estado del coche (asignación y ramal)
 
-**Estado: propuesta (2026-11-27), pendiente de aprobación del usuario**
+**Estado: aprobada (2026-11-27), con un cambio al aprobar (ver al final)**
 
 ## Contexto
 
@@ -35,3 +35,12 @@ Hoy esa asignación corre en el teléfono: `core.js` porta `geo_assign.py` y la 
 ## Tareas que dependen de ella
 
 F1.4, F1.7, F2.1, F3.2, F3.6, F3.8 (panel de diagnóstico), F7.3.
+
+## Cambio al aprobar (decisión del usuario, 2026-11-27)
+
+**La app no recibe historial.** El historial de cada coche (20 min, o más si el servicio de estado lo necesita para el ramal) es procesamiento del servidor y no viaja a la app. Por coche, el lote trae solo:
+- el último ping y los datos que ya usa la app (`id`, `interno`, `plate`, `lat`, `lon`, `ts`, `snapshotTs`, `speedKmh`, `agency`);
+- el `estado` (candidatos con `p`, `sentido`, `d_m`);
+- lo que la app hoy deriva del historial, ya calculado en el servidor: rumbo del coche (flechita) y velocidad observada sobre el recorrido (banda de avance).
+
+Así, con una sola descarga, la app tiene todo para predecir. La lista de campos es parte del contrato del lote (F1.4) y se versiona: se agregan campos cuando una función los necesita; no se mandan "por las dudas". Consecuencias: el lote es más chico, la app no guarda historial (ni en memoria ni en `localStorage`), y desaparece el "primer minuto ciego" del lado de la app, porque el estado ya viene calculado con todo el historial del servidor.

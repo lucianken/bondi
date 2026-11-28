@@ -1,6 +1,6 @@
 # 0008. Producto y laboratorio
 
-**Estado: propuesta (2026-11-27), pendiente de aprobación del usuario**
+**Estado: aprobada (2026-11-27)**
 
 ## Contexto
 
@@ -30,3 +30,7 @@
 ## Tareas que dependen de ella
 
 F3.1 (dos builds), F3.7, F3.8, F2.3, F5.4. Por cadena: F11.
+
+## Nota al aprobar (2026-11-27)
+
+Un solo dominio. El laboratorio es un subdominio del mismo (`lab.<dominio>` u otro nombre): no hay que comprar un segundo sitio. Se protege con acceso restringido (Cloudflare Access, login por email), no con un nombre difícil de adivinar: los nombres de subdominio con certificado TLS quedan publicados en los registros públicos de transparencia de certificados, así que esconder el nombre no protege nada.

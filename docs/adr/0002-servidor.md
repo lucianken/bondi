@@ -1,6 +1,6 @@
 # 0002. Servidor
 
-**Estado: propuesta (2026-11-27), pendiente de aprobación del usuario**
+**Estado: aprobada (2026-11-27)**
 
 ## Contexto
 
@@ -8,7 +8,7 @@ Hoy cada usuario hace que una función de Vercel consulte la API CABA en cada ac
 
 El producto necesita:
 
-- Un único consumidor de la API CABA (el caché), con historial de 20 min por coche (sin él, el primer minuto es ciego: con 1 ping, MAE del próximo coche 230 s contra 99 s con 2 o más).
+- Un único consumidor de la API CABA (el caché), que guarda historial por coche: al menos 20 min (sin historial, el primer minuto es ciego: con 1 ping, MAE del próximo coche 230 s contra 99 s con 2 o más). La ventana exacta la define lo que necesite el servicio de estado: si identificar el ramal pide 60 min o más, se amplía (decisión del usuario, 2026-11-27; todavía no se sabe). El historial es procesamiento del servidor: no viaja a la app.
 - Un servicio de estado en Python (ADR 0006) que importa el paquete `red`, y una API del laboratorio.
 - Que el costo no crezca con los usuarios.
 

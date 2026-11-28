@@ -1,6 +1,6 @@
 # 0004. Android
 
-**Estado: propuesta (2026-11-27), pendiente de aprobación del usuario**
+**Estado: aprobada (2026-11-27)**
 
 ## Contexto
 

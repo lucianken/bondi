@@ -71,7 +71,7 @@ Se definen y versionan en `bondi/docs/contratos/`. Cada contrato tiene número d
 
    **El servidor es el dueño de la versión activa.** `red/` publica el paquete en el almacenamiento de objetos y lo propone; el servidor lo activa recién cuando el caché y el servicio de estado lo cargaron y validaron, y desde ese lote cada respuesta dice con qué paquete se calculó. Volver atrás es activar la versión anterior. La app no elige versión: sigue la del lote.
 
-2. **Lote del caché** (F2.1). Lo que el caché entrega a la app por línea y para toda la flota: `paquete` (versión con la que se identificó y se calculó el estado), `lote`, `proximoLote`, `serverTime`, `snapshotTs` y, por coche, `id`, `interno`, `plate`, `lat`, `lon`, `ts`, `speedKmh`, `agency`, `pings` y `estado`. Tipos y validadores en `packages/contratos`, usados por el caché y por la app.
+2. **Lote del caché** (F2.1). Lo que el caché entrega a la app por línea y para toda la flota: `paquete` (versión con la que se identificó y se calculó el estado), `lote`, `proximoLote`, `serverTime`, `snapshotTs` y, por coche, solo lo que la app usa: el último ping (`id`, `interno`, `plate`, `lat`, `lon`, `ts`, `speedKmh`, `agency`), el `estado`, y lo que hoy la app deriva del historial ya calculado en el servidor (rumbo del coche para la flechita, velocidad observada sobre el recorrido para la banda de avance). **El historial no viaja a la app** (decisión del usuario, 2026-11-27): es procesamiento del servidor, con una ventana de al menos 20 min que se amplía si el servicio de estado lo necesita (p. ej. 60 min o más para el ramal; todavía no se sabe). Con una sola descarga la app tiene todo para predecir. La lista de campos se versiona con el contrato: se agregan cuando una función los necesita, no "por las dudas". Tipos y validadores en `packages/contratos`, usados por el caché y por la app.
 
    Si el lote trae un `paquete` distinto del que tiene el teléfono, la app baja ese paquete entero antes de volver a predecir (mientras tanto muestra posiciones sin ETA) y nunca mezcla archivos de dos versiones.
 
@@ -79,7 +79,7 @@ Se definen y versionan en `bondi/docs/contratos/`. Cada contrato tiene número d
    ```
    estado: { candidatos: [{ shape_id, p, sentido, d_m }], version }
    ```
-   `candidatos` son los recorridos del paquete activo que el coche puede estar haciendo, con probabilidad `p`, sentido (hacia adelante, sin confirmar) y posición `d_m` (metros desde el inicio del recorrido). Lo calcula el **servicio de estado** (`red/`), que corre junto al caché, lee cada lote (con el historial de 20 min de cada coche y el resto de la flota) y devuelve el estado de cada coche. Por dentro puede ser el juego de reglas de hoy, un prior de ramal o un modelo: la app no lo sabe. Es el lugar de la asignación probabilística unificada (ARQUITECTURA §11, ítem 3). Un coche sin `estado` se dibuja en el mapa pero no se predice.
+   `candidatos` son los recorridos del paquete activo que el coche puede estar haciendo, con probabilidad `p`, sentido (hacia adelante, sin confirmar) y posición `d_m` (metros desde el inicio del recorrido). Lo calcula el **servicio de estado** (`red/`), que corre junto al caché, lee cada lote (con el historial de cada coche que guarda el servidor y el resto de la flota) y devuelve el estado de cada coche. Por dentro puede ser el juego de reglas de hoy, un prior de ramal o un modelo: la app no lo sabe. Es el lugar de la asignación probabilística unificada (ARQUITECTURA §11, ítem 3). Un coche sin `estado` se dibuja en el mapa pero no se predice.
 
 **Qué queda en el teléfono.** Lo que depende del punto del usuario, que cambia con cada toque:
 - ubicar el punto sobre los recorridos (`snap_to_route`) y decidir qué recorridos lo sirven (parada: los que la tienen en su lista; punto: los compatibles), con los parámetros del paquete;
@@ -109,7 +109,8 @@ packages/identificacion aplica LABEL_LINE_MAP a cada coche (lo usan el caché y 
 packages/contratos      tipos y validadores de los contratos (paquete, lote, estado del coche)
 apps/web                una app, dos builds: producto (sin lab/) y laboratorio (con lab/)
 apps/web/lab/           consola, "Pasó" completo, panel de diagnóstico, experimentos
-services/cache          flota-historial: único consumidor de la API CABA, historial de 20 min, adjunta el estado, dueño de la versión activa
+services/cache          flota-historial: único consumidor de la API CABA, guarda el historial (no lo manda a la app), adjunta el estado, dueño de la versión activa
+services/notificaciones suscripciones y envío de notificaciones push (Fase 12)
 services/lab-api        vuelta directa a la API CABA, solo para el laboratorio
 red/datos/              LABEL_LINE_MAP, pendientes, recorridos, paradas, volcados de OSM, changelog de recorridos, y sus scripts
 red/python/red/         paquete Python compartido: asignación, sentido, carga de recorridos y del map, entradas del modelo, referencia de inferencia
@@ -118,7 +119,7 @@ red/paquete/            export ONNX, fixture de paridad, armado, validación y p
 docs/                   ROADMAP, ADR, contratos, specs
 ```
 
-**Builds.** El mismo commit genera `producto` (sin `lab/`; el build falla si el producto importa algo de `lab/`) y `laboratorio`. Cada uno se publica en su dominio (`<dominio>` y `lab.<dominio>`), con su PWA instalable y su `localStorage`.
+**Builds.** El mismo commit genera `producto` (sin `lab/`; el build falla si el producto importa algo de `lab/`) y `laboratorio`. Un solo dominio: el producto en `<dominio>` y el laboratorio en un subdominio del mismo (`lab.<dominio>`), cada uno con su PWA instalable y su `localStorage`. El laboratorio se protege con Cloudflare Access (login por email), no con un nombre difícil: los subdominios con certificado quedan publicados en los registros de transparencia de certificados.
 
 **Puntos de extensión.** Una función de laboratorio solo puede engancharse acá: acciones extra en cada fila de la lista de predicción; capas extra del mapa; un panel de diagnóstico en la hoja de la línea (estado del coche, candidatos, descartados con motivo); rutas propias (`/consola`, `/lab/...`); lectura de los resultados de predicción y del lote crudo. No puede cambiar la predicción ni lo que ve el usuario del producto. Si un experimento necesita cambiar el `core`, va detrás de un interruptor del `core` apagado y fijo en el producto, con un test de que apagado el resultado es idéntico.
 
@@ -160,7 +161,7 @@ docs/                   ROADMAP, ADR, contratos, specs
 | ID | Tarea | Depende de | Estado |
 |---|---|---|---|
 | F0.1 | Repo `bondi` con la estructura, CI y las reglas anti-deuda | — | hecho 2026-11-27 (chequeos locales en verde; CI de GitHub sin correr todavía) |
-| F0.2 | ADR 0001–0008 escritas y aprobadas | — | escritas 2026-11-27; **pendientes de aprobación del usuario** |
+| F0.2 | ADR 0001–0008 escritas y aprobadas | — | hecho 2026-11-27 (0006 con un cambio; 0007 como dirección) |
 | F0.3 | Specs de comportamiento extraídas del `CLAUDE.md` de `proyectoconsola` | — | hecho 2026-11-27; 6 decisiones abiertas en `docs/specs/prediccion.md` y `no-portado.md` |
 | F0.4 | Inventario de porte de `proyectoconsola` y de lo de producción de `prediccion colectivos` | F0.3 | hecho 2026-11-27; 11 preguntas abiertas en `docs/porte.md` («Para decidir con el usuario») |
 | F1.1 | Contrato del paquete de datos y paquete v0 | F0.2 | sin empezar |
@@ -205,6 +206,7 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F9 | Avisos publicitarios | ≥ 3.000 usuarios activos/mes | bloqueada |
 | F10 | Subte y tren | F8 | después del plazo |
 | F11 | Archivar `proyectoconsola` | F3.8, F1.2, F1.3 | sin empezar |
+| F12 | Notificaciones ("Salí ahora", "Está por venir") | F2.2, F4.1, F5.5 | después del plazo |
 
 ## Calendario estimado
 
@@ -265,7 +267,7 @@ Camino crítico: F0.1 → F1.5 → F1.6/F1.7 → F2.1 → F3.6 → F4 → F6. Si
 
 ## Fase 2 — Backend
 
-**F2.1 Caché (`services/cache`).** `flota-historial` portado: una consulta a la API CABA por lote (60 s, protobuf global), historial de 20 min por coche, publicado por línea y para toda la flota (contrato del lote). Identifica con `packages/identificacion` y el `LABEL_LINE_MAP` del paquete activo. En cada lote pasa los coches al servicio de estado y adjunta `estado` antes de publicar; si el servicio no responde a tiempo, publica el lote sin `estado` (coches en el mapa, sin predicción) y alerta. **Dueño de la versión activa**: carga un paquete propuesto, espera a que el servicio de estado lo cargue, valida, y recién entonces cambia; cada lote dice su `paquete`. Sin CuandoSubo. Disponibilidad:
+**F2.1 Caché (`services/cache`).** `flota-historial` portado: una consulta a la API CABA por lote (60 s, protobuf global), historial por coche guardado en el servidor (al menos 20 min; la ventana la fija lo que necesite el servicio de estado), publicado por línea y para toda la flota según el contrato del lote (último ping, estado y derivados; sin historial). Identifica con `packages/identificacion` y el `LABEL_LINE_MAP` del paquete activo. En cada lote pasa los coches al servicio de estado y adjunta `estado` antes de publicar; si el servicio no responde a tiempo, publica el lote sin `estado` (coches en el mapa, sin predicción) y alerta. **Dueño de la versión activa**: carga un paquete propuesto, espera a que el servicio de estado lo cargue, valida, y recién entonces cambia; cada lote dice su `paquete`. Sin CuandoSubo. Disponibilidad:
 - reinicio automático y estado en disco (como hoy `estado.json.gz`);
 - Cloudflare sirve el último documento bueno si el origen falla (`stale-if-error`);
 - en el producto, con el caché caído o con datos de más de 3 min, la app muestra el último dato atenuado con su antigüedad, deja de anunciar ETA pasados `maxPingAgeS` y reintenta con espera creciente; nunca llama a otra fuente.
@@ -274,7 +276,7 @@ Camino crítico: F0.1 → F1.5 → F1.6/F1.7 → F2.1 → F3.6 → F4 → F6. Si
 
 **F2.3 API del laboratorio (`services/lab-api`).** La vuelta directa a la API CABA (por agencia y global, como hoy `/api/vehicles` y `/api/fleet`), con la misma identificación y pidiendo el `estado` al mismo servicio de estado. Solo la usa el build del laboratorio, con acceso restringido (Cloudflare Access o una clave), para que nadie más consuma la cuota de CABA.
 
-**F2.4 Monitoreo.** Chequeo de salud y ping diario (healthchecks), alerta con lote de más de 3 min, alerta con lotes sin `estado`, alerta si la API del laboratorio se usa mucho. Avisos por Home Assistant o email; nada que renovar a mano.
+**F2.4 Monitoreo.** Chequeo de salud y ping diario (healthchecks), alerta con lote de más de 3 min, alerta con lotes sin `estado`, alerta si la API del laboratorio se usa mucho. **Coches sin línea en CABA** (pedido del usuario, 2026-11-27): el caché cuenta en cada lote los coches dentro del bbox de CABA cuyo sufijo no resuelve a una línea (pendiente o desconocido); si son más de 15 de forma sostenida (umbral de lotes seguidos a definir en la spec, para no alertar por un lote suelto), manda un email con los sufijos y la cantidad de coches de cada uno, una vez por día por conjunto de sufijos. Resolverlos sigue siendo el ciclo de `LABEL_LINE_MAP` (`proyectoconsola` hasta el corte, `red/datos/` después). Avisos por email; nada que renovar a mano.
 
 **F2.5 Feriados.** El caché publica una vez por día el archivo de feriados (hoy `/api/feriados`, con ArgentinaDatos y la Ley 27.399); la app mantiene su respaldo en `localStorage`.
 
@@ -366,11 +368,19 @@ El motor de F7/F8 se diseña con "modo de transporte" (parada, recorrido, fuente
 
 Cuando el producto y el laboratorio cubren lo que hacía (F3.8) y sus datos ya viven en `red/datos/` (F1.2, F1.3): repo en solo lectura en GitHub, README con qué se portó, a dónde y qué se descartó (como `bondiradar`). Antes, el usuario exporta los "Pasó" guardados en su teléfono (el origen cambia). Los consumidores que todavía apunten a `proyectoconsola` (`prediccion colectivos`, `flota-historial` en VMagente, `route-map-watcher`) se repuntan a `bondi` o se apagan antes de archivar. `prediccion colectivos` no se archiva: sigue como investigación.
 
+## Fase 12 — Notificaciones (después del plazo, salvo que el usuario la adelante)
+
+Pedido del usuario (2026-11-27). Dos tipos, sobre una parada y una o varias líneas elegidas por el usuario:
+- **"Salí ahora":** avisa cuando conviene salir para llegar a la parada antes que el coche: ETA del coche a la parada − tiempo de caminata ≤ margen. La caminata sale de la distancia entre la ubicación del usuario al suscribirse y la parada a 1,3 m/s, o de un tiempo que el usuario fija ("tardo 5 min"): con la app cerrada no hay ubicación en segundo plano (iOS no la da a una PWA). Anticipación mínima de 5–7 min para que el aviso sea útil y el error razonable; el valor exacto y el margen se fijan en la spec y se miden con el replay, sabiendo que el error grave es que el coche llegue antes de lo anunciado.
+- **"Está por venir":** avisa cuando un coche que "Viene" queda a X min de la parada.
+
+Dónde vive: en el servidor, porque con la app cerrada el teléfono no calcula nada. `services/notificaciones` guarda las suscripciones (parada, líneas, tipo, caminata, endpoint push; sin ubicación), evalúa cada lote solo para las paradas suscriptas con el mismo `packages/core` que usa la app (ETA con ONNX en Node; agrupa por parada y línea para no repetir cálculos) y manda Web Push con claves VAPID (no vencen). El costo crece con las suscripciones, no con los usuarios que miran la app. En iOS funciona solo con la PWA instalada; en Android, con la TWA. Depende de F2.2, F4.1 y F5.5 (las suscripciones entran en la política de privacidad). Vara: replay con suscripciones simuladas, % de avisos con los que el usuario habría llegado tarde y espera media en la parada.
+
 ---
 
-## Decisiones (ADR a escribir en F0.2)
+## Decisiones (F0.2)
 
-Propuestas con recomendación; quedan vigentes cuando el usuario las aprueba.
+Estado (2026-11-27): aprobadas por el usuario 0001–0005 y 0008; 0006 aprobada con un cambio (el lote no lleva historial); 0007 aprobada como dirección, el detalle se decide en F7. Texto completo en `docs/adr/`.
 
 | ADR | Decisión | Recomendación | Alternativa descartada y por qué |
 |---|---|---|---|
