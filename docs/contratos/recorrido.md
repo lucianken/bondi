@@ -108,6 +108,8 @@ Es **sin estado**: cada pedido lleva todo. **[propuesta]** Alternativa descartad
 { "v": 1, "paquete": "20261127-01", "recorridos": { "1234": { "candidatos": [...], "version": 1, "diag": {...} }, ... }, "ms": 1480 }
 ```
 
+**[propuesta, F1.7]** La respuesta trae además `"derivados": { "1234": { "rumbo": 90, "velObs": 6.3 }, ... }`: los campos `rumbo` y `velObs` de `lote.md`, calculados con el mismo historial (D2 de `specs/red-recorrido.md`). Un coche sin ninguno de los dos no figura. Implementado así en `red.servicio`; se aprueba junto con este contrato.
+
 `recorridos` trae una entrada por coche del pedido que el servicio evaluó. Un coche ausente en `recorridos` queda sin `recorrido` en el lote. El servicio **valida** que sus `shape_id` pertenezcan al `paquete` que le pidieron.
 
 ### Carga de paquetes (para la activación de `paquete.md`)

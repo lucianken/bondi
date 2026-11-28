@@ -17,6 +17,8 @@ dependencies = ["numpy>=2.3"]
 referencia = ["onnxruntime>=1.26"]
 # Modo `fast` de `geometria.ShapeIndex` (KD-tree).
 proyeccion = ["scipy>=1.17"]
+# Salida en parquet de `red.grabacion` (identificación de recorrido sobre días grabados, para la investigación).
+grabaciones = ["pyarrow>=23"]
 dev = [
   "pytest>=8",
   "ruff>=0.8",
@@ -63,7 +65,13 @@ min_confidence = 60
 #   short_name       atributo de path_reference.Shape que leen el replay y los experimentos
 #   B                variable local sin uso en path_reference.run_network (código movido tal cual)
 #   pytestmark       convención de pytest (marcador de módulo)
-ignore_names = ["MIN_COMPAT_FRAC", "short_name", "B", "pytestmark"]
+#   historial_s, server_time, reusados  parte de la interfaz del identificador de ramal y de la caché (los leen
+#                    el servicio y la investigación)
+#   protocol_version, log_message, do_GET, do_POST  convención de http.server (red.servicio)
+ignore_names = [
+  "MIN_COMPAT_FRAC", "short_name", "B", "pytestmark", "historial_s", "server_time", "reusados",
+  "protocol_version", "log_message", "do_GET", "do_POST",
+]
 
 # Nombre de la distribución en PyPI -> nombre con que se importa, cuando difieren.
 # Ejemplo: pyyaml = "yaml"
