@@ -22,6 +22,7 @@ App de predicción de colectivos de Buenos Aires (PWA instalable en iOS, TWA en 
 - **Una tarea = un ID del roadmap** (p. ej. `F3.4`), una rama, y una **spec aprobada por el usuario antes del código**. La spec dice a qué parte pertenece (`core`, producto, laboratorio, backend, red); si no lo dice, es de laboratorio.
 - Las **ADR y los contratos no se cambian sin el usuario**. Si una tarea choca con una, se frena y se propone una ADR o una versión de contrato nueva.
 - **Terminado** = CI verde + spec actualizada al estado real + fila de la tabla de estado del roadmap marcada con fecha y commit.
+- **Antes de cualquier push**, correr localmente `npm run check` y los chequeos de Python de abajo, y que den verde: cada falla de la CI le manda un email al usuario. El código va por rama y PR; a `main` directo solo docs.
 - Los errores se anotan como hecho fechado, con lo que afectaron, en la spec o en `docs/historial.md`.
 
 ## Índice
