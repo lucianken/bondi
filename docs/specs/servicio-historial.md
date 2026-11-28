@@ -28,18 +28,17 @@ Al abrir, en paralelo, `flota.json` una vez y `linea/<N>.json` de las favoritas 
 ## Caché caído, lento o viejo
 
 - **Producto**: si el servicio falla (red, HTTP, forma inválida), tarda más de 5 s (`LINE_TIMEOUT_MS` = 5000; `flota.json` 10 s) o el dato tiene `serverTime − snapshotTs` > 180 s: se muestra el último dato atenuado con su antigüedad, se deja de anunciar ETA pasados `maxPingAgeS` y se reintenta con espera creciente. Nunca se llama a otra fuente. El dato viejo no queda como "cargado".
-- **Laboratorio**: en esos mismos casos la app vuelve a la API del laboratorio (`services/lab-api`, equivalente a `/api/vehicles` de la app actual, con el historial que haya). Cada ciclo prueba el servicio primero: cuando vuelve, se vuelve a él. `window.__app.source()` (solo tests) dice `servicio` o `caba`. Esta vuelta está detrás de una opción que solo activa el laboratorio.
+- **Laboratorio**: en esos mismos casos la app vuelve a la API del laboratorio (`services/lab-api`, equivalente a `/api/vehicles` de la app actual, con los derivados que pueda calcular el servidor de esa API). Cada ciclo prueba el servicio primero: cuando vuelve, se vuelve a él. `window.__app.source()` (solo tests) dice `servicio` o `caba`. Esta vuelta está detrás de una opción que solo activa el laboratorio.
 
-## Historial a la predicción
+## Sin historial en la app
 
-Los coches traen `pings` (`[ts, lat, lon, speedKmh]`, ascendentes, 20 min). `Prediccion.record` los agrega todos (sin repetir `ts`, también los anteriores al último guardado), además del último ping. `snapshotTs` de cada coche = `snapshotTs` de la respuesta (máximo `ts` del lote) → `ts_age_s` como en entrenamiento. La caché local de historial queda como respaldo (ver `prediccion.md`).
+El lote no trae historial de pings. El servidor guarda el historial de cada coche (al menos 20 min; más si el servicio de estado lo necesita) y lo procesa ahí. La app usa, por coche, el último ping, el `estado` y los derivados ya calculados (rumbo, velocidad observada sobre el recorrido); no guarda posiciones anteriores ni en memoria ni en `localStorage`. Con una sola descarga la app tiene todo para predecir: no hay "primer minuto ciego" del lado de la app. `snapshotTs` de cada coche = `snapshotTs` de la respuesta (máximo `ts` del lote) → `ts_age_s` como en entrenamiento.
 
 ## Campos del coche
 
-Forma del coche en el lote: `id` (string), `interno`, `plate`, `lat`, `lon`, `ts`, `snapshotTs`, `speedKmh`, `agency`, `pings`, `estado`. Reglas del adaptador:
+Forma del coche en el lote: `id` (string), `interno`, `plate`, `lat`, `lon`, `ts`, `snapshotTs`, `speedKmh`, `agency`, `estado`, el rumbo del coche y la velocidad observada sobre el recorrido (los dos últimos, calculados en el servidor; nombres, unidades y forma exactos: campo a definir en F1.4). Reglas del adaptador:
 
 - Acepta los nombres de la API CABA como alternativa: `vehicle_id`, `latitude`, `longitude`, `timestamp`, `license_plate`/`patente`, `speed` en m/s → km/h (`speedKmh = round(_speed*3.6)`).
-- lat/lon/ts/velocidad faltantes salen del último ping.
 - Sin posición válida (ausente, 0,0, fuera de rango) se descarta.
 - `agency` solo si el servicio manda un string (si no, el popup no muestra empresa).
 - La respuesta se normaliza a `{line, fetchedAt = snapshotTs·1000, serverTime (ms), stale, lote, proximoLote (s), snapshotTs (s), vehicles}`.
@@ -52,8 +51,8 @@ Forma del coche en el lote: `id` (string), `interno`, `plate`, `lat`, `lon`, `ts
 
 ## Tests de referencia
 
-`servicio.test.js` (apagado sin pedidos, arranque, reuso < 60 s, cadencia y límites 20/90 s, reintentos acotados, vuelta por fallo/lentitud/dato viejo y retorno, mapeo de campos) y `servicio.spec.js` (servicio falso interceptado en `http://servicio.test/v1/`; relojes con `page.clock`; incluye historial del servicio → coche con sentido confirmado en vez de provisional, y consola). Ver `tests.md`.
+`servicio.test.js` (apagado sin pedidos, arranque, reuso < 60 s, cadencia y límites 20/90 s, reintentos acotados, vuelta por fallo/lentitud/dato viejo y retorno, mapeo de campos) y `servicio.spec.js` (servicio falso interceptado en `http://servicio.test/v1/`; relojes con `page.clock`; incluye `estado` del servicio → coche con sentido confirmado en vez de provisional, y consola). Ver `tests.md`.
 
 ## Forma del lote para la línea
 
-`{line, fetchedAt(ms), serverTime(ms), stale, vehicles:[{id, interno, plate?, lat, lon, ts?(s), snapshotTs?(s), speedKmh?, agency, pings, estado}]}` más `paquete`, `lote`, `proximoLote`, `snapshotTs`; `snapshotTs` = máximo `ts` de la descarga de la que sale el coche, ausente si ningún coche trae `ts`. En la app actual el dato salía de `/api/vehicles?line=N` y la vuelta a él es la del laboratorio.
+`{line, fetchedAt(ms), serverTime(ms), stale, vehicles:[{id, interno, plate?, lat, lon, ts?(s), snapshotTs?(s), speedKmh?, agency, estado, rumbo y velocidad observada (campos a definir en F1.4)}]}` más `paquete`, `lote`, `proximoLote`, `snapshotTs`; `snapshotTs` = máximo `ts` de la descarga de la que sale el coche, ausente si ningún coche trae `ts`. En la app actual el dato salía de `/api/vehicles?line=N` y la vuelta a él es la del laboratorio.

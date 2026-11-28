@@ -67,11 +67,11 @@ Panel "Mi ubicación / Elegir en el mapa" en la hoja de la línea.
 
 Ambas reglas usan los parámetros del paquete (`manifest.assignment`).
 
-## Historial en el teléfono
+## Sin historial en el teléfono
 
-- `Prediccion.record` guarda por línea y coche los pings (sin repetir `ts`) de los últimos 20 min en memoria; con el lote del caché agrega todos los `pings` (también los anteriores al último guardado) más el último. Sirve para la señal de **coche de adelante** (con los de los otros coches).
-- Caché local de respaldo, solo líneas habilitadas, en `localStorage` clave `bondi.hist.v1.<línea>`: por coche, pings `[ts, lat, lon]` de la ventana de 15 min (`CACHE_TTL_S`). Al ver una línea por primera vez en la sesión el historial arranca de esa caché (se descartan pings de más de 15 min contra la hora del servidor) y se persiste en cada actualización; las cachés de otras líneas con más de 15 min se borran (`cacheSave` solo borra `bondi.hist.v1.*`). Lectura y escritura en `try/catch`: con el storage vacío, bloqueado o lleno la app anda igual, con el historial en memoria.
-- El sentido de cada coche ya no sale de este historial sino del `estado`.
+La app no guarda pings anteriores: ni en memoria (no hay `Prediccion.record` ni `s.trails`) ni en `localStorage` (no hay caché `bondi.hist.v1.<línea>`). Usa solo el último ping de cada coche, su `estado` y los derivados del lote. El sentido, la asignación y el pase de "Sentido sin confirmar" a "Viene" salen del `estado`, que el servidor calcula con todo su historial; la app no espera a juntar historial.
+
+- **Coche de adelante**: la app lo busca con el último ping y el `estado` (`d_m`) de los demás coches de la línea. Si el modelo necesita algún dato más de los otros coches: campo a definir en F1.4.
 
 ## ETA anunciado
 
@@ -108,7 +108,7 @@ Se agrupa según los candidatos del `estado` que sirven el punto con el usuario 
 - **`puede_venir` ("Puede venir")**: solo algunos lo sirven; se muestra el ramal del que depende.
 - **`provisional` ("Sentido sin confirmar")**: el coche no tiene ningún candidato de sentido conocido; se evalúan los candidatos con sentido sin confirmar (ambos sentidos) con las mismas reglas del punto; si el usuario queda adelante en alguno, `status = provisional` y ETA = el mínimo entre ellos.
 - Ningún candidato sirve el punto: no se lista. Si el coche ya pasó o ningún candidato pasa por el punto: `pasado` o `sin_candidatos`; no se muestra nada.
-- Un coche con historial suficiente pasa de "Sentido sin confirmar" a "Viene", "Puede venir" o desaparece si ya pasó.
+- Un coche pasa de "Sentido sin confirmar" a "Viene", "Puede venir" o desaparece (si ya pasó) cuando el `estado` del lote trae sentido conocido; la app no junta historial. "Ya pasó" se decide con `d_m` del candidato contra la posición del punto del usuario sobre el recorrido.
 
 Pendiente de definir: si `p` de los candidatos modifica el agrupado (por ejemplo, un umbral de `p`). Con el servicio de estado v0, `p = 1/n` entre los candidatos de sentido conocido y el agrupado es el de arriba.
 
@@ -119,7 +119,7 @@ Pendiente de definir: si `p` de los candidatos modifica el agrupado (por ejemplo
   2. Con los lugares que queden, por ETA: **"Puede venir"** (estilo tenue, cada coche con "si va por <ramal>").
   3. **"Sentido sin confirmar"** (ETA "~X min" con la marca "sentido sin confirmar", "en cabecera" si aplica).
 - La selección de coches de la lista (`predSelection`) es la misma que usa la banda de avance (ver `avance-rumbo.md`).
-- El popup del coche lleva el ETA: "Solo si va por <ramal>" en `puede_venir`; en provisional, "Sentido sin confirmar: por acá pasan recorridos en distintos sentidos y todavía no hay historial suficiente; se toma el caso más temprano."
+- El popup del coche lleva el ETA: "Solo si va por <ramal>" en `puede_venir`; en provisional, "Sentido sin confirmar: por acá pasan recorridos en distintos sentidos y el servidor todavía no tiene historial suficiente; se toma el caso más temprano."
 - El laboratorio puede agregar acciones extra en cada fila (punto de extensión): el botón "Pasó" completo (ver `pasos.md`). Sin avisos publicitarios en la lista.
 
 ### Fila (dos renglones, desktop y mobile)
@@ -156,7 +156,7 @@ Sale solo del `name` del recorrido (recorridos del paquete; la app arma `s.osmNa
 
 ## Reglas que hoy aplica la app y pasan al servicio de estado
 
-Esta sección es la especificación que el servicio de estado v0 (`red/estado/`, F1.7) tiene que reproducir exactamente. En la app nueva no corre en el teléfono: el servicio devuelve `estado` por coche. Constantes de `manifest.assignment`: `tol_m` T = 45 m, `margin_m` M = 20 m, `heading_tol_deg` 45°, `history_window_s`, `min_near_pings`, `min_near_frac`, `min_forward_frac`, `min_net_forward_m`, `step_moving_m`, `step_jump_m`, `stop_max_perp_m`, `stop_fallback_perp_m`. Primitivas de `geo_assign.py`: `compatibleShapes`, `directionFromGeometry`, `directionFromHistory`, `forwardFraction`, proyección.
+Esta sección es la especificación que el servicio de estado v0 (`red/estado/`, F1.7) tiene que reproducir exactamente. En la app nueva no corre en el teléfono: el servicio, con el historial de cada coche que guarda el servidor (al menos 20 min, o más si hace falta), devuelve `estado` por coche. Con el mismo historial calcula los dos derivados del lote que la app antes sacaba de los pings: el rumbo del coche y la velocidad observada sobre el recorrido (reglas en `avance-rumbo.md`). Constantes de `manifest.assignment`: `tol_m` T = 45 m, `margin_m` M = 20 m, `heading_tol_deg` 45°, `history_window_s`, `min_near_pings`, `min_near_frac`, `min_forward_frac`, `min_net_forward_m`, `step_moving_m`, `step_jump_m`, `stop_max_perp_m`, `stop_fallback_perp_m`. Primitivas de `geo_assign.py`: `compatibleShapes`, `directionFromGeometry`, `directionFromHistory`, `forwardFraction`, proyección.
 
 1. **Shapes compatibles del coche**: `compatibleShapes` sobre su ping: perpendicular ≤ T y ≤ (mínima perpendicular de la línea + M). Si ninguno: descartado `coche_fuera_del_recorrido`.
 2. **Sentido por geometría** (`directionFromGeometry` sobre el ping): todos los compatibles con el mismo rumbo local (±`heading_tol_deg`) y ninguno que pase ahí en los dos sentidos → sentido sin historial. `sense = 'geometria'`.
@@ -174,7 +174,7 @@ Esta sección es la especificación que el servicio de estado v0 (`red/estado/`,
 9. **`p`** = 1/n entre los candidatos de sentido conocido (servicio v0).
 10. Un coche sin `ts`, o con ping de más de `maxPingAgeS`, no se predice.
 
-Los candidatos que sirven el punto, el grupo, el "coche de adelante" y el ETA los calcula luego la app con el `estado`.
+Los candidatos que sirven el punto, el grupo, el "coche de adelante" (campo a definir en F1.4 si no alcanza con el último ping y `d_m`) y el ETA los calcula luego la app con el `estado`.
 
 ## Fórmulas literales de referencia
 

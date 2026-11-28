@@ -1,15 +1,15 @@
 # Spec: avance (banda de chevrons) y rumbo
 
-Parte: **producto** y **laboratorio** (lógica en `packages/core`: `avance` y `rumbo`, puras, sin DOM). Interruptor de la banda: en la config remota (F3.7), apagado = la app sin banda.
+Parte: **producto** y **laboratorio** (lógica en `packages/core`: `avance`, pura, sin DOM; el rumbo y la velocidad observada los calcula el servidor). Interruptor de la banda: en la config remota (F3.7), apagado = la app sin banda.
 
 ## Flechita de rumbo
 
 - El marcador del coche lleva una flechita (triángulo del mismo color con borde blanco) pegada al borde del círculo, que apunta al rumbo del coche (0° = norte, horario).
-- La API manda `bearing` 0, así que el rumbo se deriva de las posiciones (`window.Rumbo.heading`, función pura): el rumbo de la última traslación ≥ 25 m entre dos posiciones, ignorando saltos > 25 m/s. Detenido, conserva el último rumbo de la ventana (20 min). Sin traslación en la ventana o con un solo ping, sin flecha.
-- Los pings salen de `pings` del lote o, sin ellos, de las posiciones que la app fue viendo por coche (`s.trails`, independiente de `Prediccion.record`).
-- La flecha es un hijo `.rumbo` (SVG) del marcador que se rota con `transform` en cada refresco (`applyRumbo`, `data-rumbo` en el marcador), sin recrear el ícono. El `title` del marcador suma "· hacia el NE" (punto cardinal).
-- No toca predicción ni asignación. La flechita es siempre la de este módulo (movimiento real de los pings), no el sentido de la banda.
-- Tests de referencia: `rumbo.test.js` y E2E "flechita de rumbo" en `servicio.spec.js`.
+- La API manda `bearing` 0, así que el rumbo lo calcula el servidor y viaja en el lote (campo de rumbo; nombre y unidad: campo a definir en F1.4). La app no calcula rumbo a partir de posiciones y no guarda posiciones anteriores.
+- Regla del servidor: el rumbo de la última traslación ≥ 25 m entre dos posiciones del historial del coche, ignorando saltos > 25 m/s. Detenido, conserva el último rumbo de la ventana (20 min). Sin traslación en la ventana, el lote no trae rumbo y no hay flecha. Referencia y tests en `red/`.
+- La flecha es un hijo `.rumbo` (SVG) del marcador que se rota con `transform` en cada refresco según el campo de rumbo del lote (`applyRumbo`, `data-rumbo` en el marcador), sin recrear el ícono. El `title` del marcador suma "· hacia el NE" (punto cardinal).
+- No toca predicción ni asignación. La flechita es siempre la de este módulo (movimiento real del coche, calculado en el servidor), no el sentido de la banda.
+- Tests de referencia: `rumbo.test.js` (pasa a `red/`, sobre la regla del servidor) y E2E "flechita de rumbo" en `servicio.spec.js`.
 
 ## Banda de avance
 
@@ -23,7 +23,7 @@ Solo con punto del usuario elegido (parada, toque o ubicación) y solo los coche
 
 `Avance.bandLength`: `L = clamp(v · (edad del ping + CABA_TS_OFFSET_S), BAND_MIN_M = 150, BAND_MAX_M = 350)` (constantes de `avance`; 300–350 m por delante del último ping es lo que usa CuandoSubo como estimación). La banda va de `d0` (metros de la proyección del ping sobre el shape) a `d0 + L`, sin pasar el final del shape; puede pasar el punto del usuario.
 
-`v` (0–15 m/s): con predicción vigente (mismos pings), `rem_m / eta_model_s` del candidato elegido; sin punto del usuario (o antes de que llegue la predicción), la observada entre los dos últimos pings proyectados al shape (≤ 3 min), o la que reporta el coche. "Ahora" = `serverTime` + tiempo local desde el último pedido. La punta crece con la edad del ping hasta el tope y se reinicia con ping nuevo.
+`v` (0–15 m/s): con predicción vigente, `rem_m / eta_model_s` del candidato elegido; sin punto del usuario (o antes de que llegue la predicción), la velocidad observada sobre el recorrido que trae el lote (campo a definir en F1.4; el servidor la calcula entre los dos últimos pings proyectados al shape, ≤ 3 min), o la que reporta el coche (`speedKmh`). Si hace falta una por candidato del `estado`, es parte de la definición del campo. "Ahora" = `serverTime` + tiempo local desde el último pedido. La punta crece con la edad del ping hasta el tope y se reinicia con ping nuevo.
 
 ### Dibujo
 

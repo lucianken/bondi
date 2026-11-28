@@ -33,7 +33,7 @@ Parte: **laboratorio** (ruta `/consola`, también `#/consola` en la app actual; 
 
 Muestra: modelo activo y contrato; líneas habilitadas con modelo; del modelo no habilitadas; advertencia de habilitadas sin modelo; el párrafo "Calidad baja" con línea y motivo; y, por coche del último cálculo (línea abierta antes de entrar a la consola):
 
-- estado y grupo ("viene" / "puede venir si va por <ramal>", con "sentido por geometría" o "sentido por historial"; "ETA provisional: sentido sin confirmar");
+- estado y grupo ("viene" / "puede venir si va por <ramal>", con "sentido por geometría" o "sentido por historial" (si el `estado` lo trae: campo a definir en F1.4); "ETA provisional: sentido sin confirmar");
 - shapes de sentido sin confirmar con "sí" o "no: motivo";
 - ETA anunciado;
 - shapes compatibles con "sí" o "no: motivo" (si pasan por el punto);

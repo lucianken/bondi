@@ -61,6 +61,7 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 
 ## Avance y rumbo (`avance-rumbo.md`)
 
+- **2026-11-27, el historial no viaja a la app** (decisión del usuario; ADR 0006, cambio al aprobar). El lote trae el último ping, el `estado`, el rumbo y la velocidad observada ya calculados en el servidor; la app no guarda historial en memoria ni en `localStorage`.
 - 300–350 m por delante del último ping es lo que usa CuandoSubo como estimación; de ahí los topes de 150/350 m. Pendiente de calibrar contra el replay y los registros de "Pasó".
 - Prueba en local: el servicio de historial solo permitía CORS desde el dominio de producción; en `localhost` la app caía a `/api/vehicles` (sin los 20 min de historial), así que al principio había menos coches con sentido conocido.
 
