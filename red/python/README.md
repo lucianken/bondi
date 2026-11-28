@@ -32,11 +32,13 @@ Los extras se importan solo dentro de funciones; `tools/chequeo_imports.py` fall
 
 ## Instalación
 
-Desde un tag de `bondi` (`red-vX.Y.Z`), con la clave SSH de la PC (sin tokens):
+Desde un tag de `bondi` (`red-vX.Y.Z`), por HTTPS con las credenciales de Git ya guardadas en la PC (sin tokens en archivos ni variables de entorno; la clave SSH de la PC no tiene acceso a GitHub):
 
 ```
-pip install "red[referencia,proyeccion] @ git+ssh://git@github.com/lucianken/bondi.git@red-v0.1.0#subdirectory=red/python"
+pip install "red[referencia,proyeccion] @ git+https://github.com/lucianken/bondi@red-v0.1.0#subdirectory=red/python"
 ```
+
+En el Python de `prediccion colectivos` va sin el extra `referencia` (`red[proyeccion]`, declarado en `prediccion/requirements-train.txt`): ese entorno trae `onnxruntime-gpu`, que da el mismo módulo `onnxruntime`, y con el extra pip instala además el `onnxruntime` de CPU encima.
 
 Para iterar, editable desde un clon local parado en el tag: `pip install -e "<clon>/red/python[referencia,proyeccion]"`.
 
