@@ -1,6 +1,6 @@
 # Spec: servicio de estado v0 (F1.7)
 
-**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión. Excepción: el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`) sigue en propuesta.**
+**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión, incluido el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`).**
 
 Parte: **red / backend** (`red/estado/`, contenedor; la lógica importable en `red/python/red/`). Depende de F1.4 (contrato `docs/contratos/estado.md`: forma del campo, endpoint interno, tiempo máximo de respuesta, versión) y de F1.5 (`red-reglas.md`). Lo consume F2.1 (el caché). Comparte con F1.6 (`red-paquete.md`) el paquete sintético de pruebas y la medición del ETA. Lectura previa: `ROADMAP.md` (Contratos 3; "Decisión abierta: ETA en el teléfono o en el servidor"; F1.7), `adr/0006-estado-del-coche.md`, `specs/prediccion.md` ("Reglas que hoy aplica la app y pasan al servicio de estado"), `specs/avance-rumbo.md`. Contratos citados por nombre (los escribe otra tarea): `docs/contratos/estado.md`, `lote.md`, `paquete.md`.
 
@@ -60,7 +60,7 @@ Además, una línea que no está en el modelo del paquete no lleva `estado` (sin
 | D2 | Los dos derivados del lote (rumbo, velocidad observada) no figuran en el texto de F1.7 del roadmap, pero `lote.md` y las specs de `avance-rumbo.md` y `prediccion.md` los ponen en el servidor. | **Entran en esta tarea** (rumbo es un port con test existente; velocidad observada es código nuevo chico). Si se prefiere, el rumbo y la velocidad los calcula el caché (F2.1) con el mismo historial; en ese caso hay que decir dónde viven las reglas, porque "cada regla una sola vez, en `red/`". |
 | D3 | Qué `p` llevan los candidatos de sentido sin confirmar. | 1/n entre ellos y marcados `sin_confirmar` (la app los muestra como "Sentido sin confirmar"); lo cierra `estado.md`. |
 | D4 | `tlb`/`lbf` (coche de adelante) y el diseño del ETA. Ver riesgo 1 y la medición. | No decidir ahora; la medición de abajo lo informa. Mientras tanto, `estado.md` no agrega campos de coche de adelante (el roadmap: "campo a definir en F1.4 si no alcanza con el último ping y `d_m`"; no alcanza para el ETA en el teléfono). |
-| D5 | Umbral de la "Decisión abierta" del ETA (cuánta CPU del servidor es aceptable). | **Fijarlo antes de medir** para no ajustarlo al resultado. Propuesta de partida, a confirmar por el usuario: que el ETA de todas las líneas por lote, en el p95 y en un solo núcleo, ocupe como máximo la mitad del tiempo entre lotes (30 s de CPU por cada lote de 60 s), dejando el resto para caché y estado. El número es una propuesta, no un dato medido. |
+| D5 | Umbral de la "Decisión abierta" del ETA (cuánta CPU del servidor es aceptable). | **Fijarlo antes de medir** para no ajustarlo al resultado. **Aprobado por el usuario (2026-11-27), antes de medir:** que el ETA de todas las líneas por lote, en el p95 y en un solo núcleo, ocupe como máximo la mitad del tiempo entre lotes (30 s de CPU por cada lote de 60 s), dejando el resto para caché y estado. El número es una propuesta, no un dato medido. |
 
 ## Pruebas
 

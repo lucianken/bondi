@@ -1,6 +1,6 @@
 # Spec: armado del paquete (F1.6) y paquete sin reentrenar (F1.8)
 
-**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión. Excepción: el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`) sigue en propuesta.**
+**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión, incluido el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`).**
 
 Parte: **red** (`red/paquete/`, más la definición del modelo en `red/python/red/modelo/`, ver D2). Depende de F1.1 (contrato del paquete), F1.5 (`red-reglas.md`). F1.7 (`red-estado.md`) comparte con esta tarea el paquete de pruebas y la medición del ETA. Lectura previa: `ROADMAP.md` (Contratos 1; "Decisión abierta: ETA en el teléfono o en el servidor"; F1.6, F1.8), `adr/0003-limites-y-paquete.md`, `porte.md` §2.1–2.2 y P1, P3, P5. Contratos que se citan por nombre (los escribe F1.1/F1.4, no esta tarea): `docs/contratos/paquete.md`, `lote.md`, `estado.md`, `modelo.md`.
 

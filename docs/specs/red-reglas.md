@@ -1,6 +1,6 @@
 # Spec: paquete Python `red` — reglas y referencia de inferencia (F1.5)
 
-**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión. Excepción: el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`) sigue en propuesta.**
+**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión, incluido el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`).**
 
 Parte: **red** (`red/python/`). Depende de F0.4 (`docs/porte.md`). Lo consumen F1.6 (armado del paquete), F1.7 (servicio de estado), F3.2 (paridad del `core`) y `prediccion colectivos` (por versión). Lectura previa: `ROADMAP.md` ("Relación con `prediccion colectivos`", "Transición", F1.5), `adr/0003-limites-y-paquete.md`, `porte.md` §2.1–2.2 y P1, P5, P6, P9. Contratos que se citan por nombre (los escribe F1.1/F1.4): `docs/contratos/paquete.md`, `lote.md`, `estado.md`, `modelo.md` (la inferencia del modelo, hoy `prediccion/INFERENCIA_PATH.md`).
 
