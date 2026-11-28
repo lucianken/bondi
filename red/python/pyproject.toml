@@ -50,6 +50,10 @@ exclude = ["red/{geo_assign,path_reference,stops,geometria,label_map,tiempo}.py"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tools"]
+# La equivalencia contra prediccion colectivos es local (necesita su código y datos): se corre con
+# `pytest -m equivalencia` (ver README).
+addopts = "-m 'not equivalencia'"
+markers = ["equivalencia: compara red con el código original de prediccion colectivos (local, no CI)"]
 
 [tool.vulture]
 paths = ["red", "tools", "tests"]
@@ -58,7 +62,8 @@ min_confidence = 60
 #   MIN_COMPAT_FRAC  regla del pipeline de entrenamiento (prediccion colectivos, v2/day.py)
 #   short_name       atributo de path_reference.Shape que leen el replay y los experimentos
 #   B                variable local sin uso en path_reference.run_network (código movido tal cual)
-ignore_names = ["MIN_COMPAT_FRAC", "short_name", "B"]
+#   pytestmark       convención de pytest (marcador de módulo)
+ignore_names = ["MIN_COMPAT_FRAC", "short_name", "B", "pytestmark"]
 
 # Nombre de la distribución en PyPI -> nombre con que se importa, cuando difieren.
 # Ejemplo: pyyaml = "yaml"
