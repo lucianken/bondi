@@ -88,6 +88,8 @@ Se definen y versionan en `bondi/docs/contratos/`. Cada contrato tiene número d
 
 Esa parte está en TypeScript y tiene su referencia en Python en `red/`; un test de paridad verifica que den lo mismo, dentro del mismo repo.
 
+**Decisión abierta: ETA en el teléfono o en el servidor** (anotada 2026-11-27). Vigente: el ONNX corre en el teléfono. Alternativa: el servidor calcula, en cada lote, el ETA de cada coche a cada parada que tiene adelante (horizonte ~40 min), solo para las líneas que alguien está mirando, y lo manda en el lote; la app interpola entre paradas para un punto cualquiera. A favor: la app no baja ~5 MB de runtime y modelo, no hay que portar nada cuando el modelo pide entradas nuevas, y las notificaciones (F12) y el destino (F7) usan los mismos ETA. En contra: CPU del servidor, que crece con las líneas mirando (≤ ~130), no con los usuarios. No depende de la ventana de historial (el modelo de ETA usa el estado actual del coche, no su historial) ni bloquea la Fase 1: las dos variantes consumen el mismo `estado`. **Se decide con una medición**: CPU por lote de calcular esos ETA con el export vigente, hecha al armar F1.6/F1.7. Hasta entonces, F3.2 no empieza la parte de ONNX.
+
 **Cuándo un cambio toca la app:**
 
 | Cambio | ¿Toca la app? |
@@ -272,7 +274,7 @@ Camino crítico: F0.1 → F1.5 → F1.6/F1.7 → F2.1 → F3.6 → F4 → F6. Si
 - Cloudflare sirve el último documento bueno si el origen falla (`stale-if-error`);
 - en el producto, con el caché caído o con datos de más de 3 min, la app muestra el último dato atenuado con su antigüedad, deja de anunciar ETA pasados `maxPingAgeS` y reintenta con espera creciente; nunca llama a otra fuente.
 
-**F2.2 Servidor pago.** Un servidor chico con Docker Compose (caché, servicio de estado, API del laboratorio), Cloudflare delante, ningún puerto abierto más que el del proxy o túnel. Despliegue automático desde la CI al publicar una versión; nada que haya que hacer a mano. El producto web es estático (ADR 0002): sin funciones propias.
+**F2.2 Servidor pago.** **No se contrata antes de hacer falta** (decisión del usuario, 2026-11-27: gastar lo mínimo). Durante la construcción el backend corre en VMagente, donde ya corre `flota-historial` con su túnel de Cloudflare; el objetivo 3 ("nada en la casa") vale para el producto con usuarios externos. Se contrata antes del primer usuario externo, del tamaño que den las mediciones de CPU y memoria de F1.6/F1.7 (y de la decisión abierta del ETA), eligiendo el plan anual más barato que alcance. Candidato investigado el 2026-11-27: Hostinger VPS KVM 2 en Brasil (USD ~105/año con 24 meses prepagos, renueva a ~180/año; MCP oficial con OAuth); Cloudflare para estático, R2 y Access, posiblemente en plan gratis (a verificar). Un servidor chico con Docker Compose (caché, servicio de estado, API del laboratorio), Cloudflare delante, ningún puerto abierto más que el del proxy o túnel. Despliegue automático desde la CI al publicar una versión; nada que haya que hacer a mano. El producto web es estático (ADR 0002): sin funciones propias.
 
 **F2.3 API del laboratorio (`services/lab-api`).** La vuelta directa a la API CABA (por agencia y global, como hoy `/api/vehicles` y `/api/fleet`), con la misma identificación y pidiendo el `estado` al mismo servicio de estado. Solo la usa el build del laboratorio, con acceso restringido (Cloudflare Access o una clave), para que nadie más consuma la cuota de CABA.
 
