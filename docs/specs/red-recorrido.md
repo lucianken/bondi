@@ -159,3 +159,32 @@ Desvíos respecto de lo de arriba:
 - `max_ping_age_s` es un parámetro con 600 s por defecto (`MAX_PING_AGE_S`) hasta que exista `parametros.json` (F1.6).
 - La carga de paquetes lee el export del modelo (`manifest.json` + `lines/`) desde `RED_PAQUETES/<id>/` y verifica `sha256` y `bytes` de lo que liste el manifest (`archivos` del contrato del paquete o `files` del export); el formato de paquete de F1.6 todavía no existe.
 - No hecho: la imagen no se construyó ni se midió (sin Docker en la PC); el replay completo con el servicio por HTTP (adaptador en `prediccion colectivos/experiments/servicio_recorrido/`); el nivel grupo con la ida y vuelta por JSON (el `recorrido` del contrato no trae los descartados que usa `desde_recorrido` para su lista `discarded`; la equivalencia exacta se hizo con el objeto interno).
+
+## Checkpoint 2026-11-28
+
+Cierre anticipado (el usuario se quedó sin uso). Rama `f1.7-estado`, sin push.
+
+**Commits:** `1f0c33f` renombre "servicio de estado" → "servicio de identificación de recorrido" en todo el repo (completo); `9a755dd` código de F1.7 (puntos 1–6) con tests; el de este checkpoint (docs).
+
+**Hecho (puntos del pedido):**
+1. Núcleo `recorrido_coche` / `desde_recorrido` en `red.recorrido`; `predict_from_raw` delega en ellas. Hecho.
+2. `procesar_lote` con proyección incremental, vectorizada por línea y `ProcesadorLotes` (2 procesos). Hecho y verificado; **tiempos por lote sin medir** (ver abajo).
+3. Derivados `rumbo`, `vel_obs`, `ultimos_pasos` en `red.derivados`. Hecho. **Falta** anotar en `lote.md` la propuesta del campo de último paso por parada con su peso (dato estático: 33.051 pares recorrido-parada en las 129 líneas; por línea p50 185, p95 634, máx 1.628; ≈ 4 bytes por parada en JSON, sin medir).
+4. Enchufe del identificador de ramal (`red.ramal`, `ReglaV0`, `PriorTabla`, `cargar_identificador`), documentado arriba y en `red/python/README.md` (adaptador del prior de cabecera). Hecho.
+5. `python -m red.grabacion` (día grabado → parquet por lote). Hecho, probado con grabación sintética; no corrido sobre un día real completo.
+6. `red.servicio` + `red/recorrido/Dockerfile`. Escrito y con tests HTTP; la imagen no se construyó (sin Docker en la PC).
+
+**Chequeos:** `npm run check` y ruff, ruff format, vulture, `chequeo_imports`, pytest (106 pasan, 1 salteado) en verde en `9a755dd`.
+
+**Equivalencia local (2026-11-28, día 2026-09-15, líneas 26/39/42/168, export `path_v4_l1_s1_r20261126`):**
+- Fixture de paridad: 19.945 casos, 0 diferencias entre `predict_from_raw` de `red`, la viva, la fijada y `desde_recorrido(recorrido_coche(...))`.
+- Replay del día (base, sentido, ramal) con `red`: idéntico a la copia fijada (`veh` e `inst`).
+- `procesar_lote` contra `recorrido_coche` coche por coche: 103 lotes (cada 10 min, 6–23 h), 20.739 evaluaciones de coche, 40.391 candidatos, 0 diferencias en 1 y en 2 procesos.
+- **Fallaron** `test_primitivas_sobre_todos_los_pings_del_dia` (código de F1.5 que no se tocó; probablemente cambios sin commitear de otra sesión en `prediccion colectivos`, que tiene muchos archivos modificados) y `test_lectura_de_la_grabacion_da_los_mismos_pings_que_read_day` (lectura nueva de `red.grabacion` contra `read_day`). El detalle de los dos fallos sale al final de la corrida, que seguía en curso (`test_ultimo_paso_por_parada...`) al cerrar. Log: carpeta temporal de la sesión, `scratchpad/f17/equiv.log`.
+
+**Pasos para seguir:**
+1. Volver a correr la equivalencia (`red/python/README.md`, "Prueba de equivalencia") y leer el detalle de los dos fallos. Primitivas: comparar contra `git stash`/HEAD de `prediccion colectivos` para ver si el original cambió. Lectura: comparar `leer_dia` contra `read_day` coche por coche (sospechas: coches que pasan entre líneas por `new` en deltas, o el label tomado en el primer ping).
+2. Medir el tiempo por lote de toda la flota (2026-09-15, 8:00, 5 de calentamiento + 60 lotes, historial 20 min) con 1 y 2 procesos, con un script como el de la medición previa usando `red.grabacion.leer_dia`, `lote_en` y `procesar_lote(..., cache=..., procesador=...)`; registrar también el primer lote en frío, la CPU total y el costo de `ultimos_pasos_linea` y el tamaño de su JSON por línea. Anotar en `docs/historial.md` («Identificación de recorrido por lote (F1.7)»); objetivo ≤ 10 s por lote estimado en un vCPU de VPS (×2 sobre esta PC). Correr con `keep_awake.py` y Python313.
+3. Escribir en `lote.md` la propuesta del campo de último paso por parada con el peso medido.
+4. Construir la imagen (`docker build -f red/recorrido/Dockerfile -t bondi-recorrido red/python`, en VMagente leyendo antes su `~/CLAUDE.md`) y registrar tamaño, arranque y prueba sin red.
+5. Marcar F1.7 en la tabla del ROADMAP cuando esté todo, con fecha y commit.
