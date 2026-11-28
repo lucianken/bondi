@@ -41,14 +41,13 @@ pytestmark = pytest.mark.equivalencia
 RESUMEN: dict = {}
 
 
-def _env(nombre, defecto=None):
-    v = os.environ.get(nombre, defecto)
+def _ruta(v):
     return Path(v) if v else None
 
 
 @pytest.fixture(scope="module")
 def pred():
-    raiz = _env("RED_EQUIV_PREDICCION")
+    raiz = _ruta(os.environ.get("RED_EQUIV_PREDICCION"))
     if raiz is None or not (raiz / "prediccion").is_dir():
         pytest.skip("RED_EQUIV_PREDICCION no apunta a prediccion colectivos")
     if str(raiz) not in sys.path:
@@ -58,7 +57,7 @@ def pred():
 
 @pytest.fixture(scope="module")
 def fixture_paridad():
-    p = _env("RED_EQUIV_FIXTURE")
+    p = _ruta(os.environ.get("RED_EQUIV_FIXTURE"))
     if p is None or not p.exists():
         pytest.skip("sin RED_EQUIV_FIXTURE")
     return json.loads(p.read_text(encoding="utf-8"))
@@ -66,7 +65,7 @@ def fixture_paridad():
 
 @pytest.fixture(scope="module")
 def modelo(pred, fixture_paridad):
-    m = _env("RED_EQUIV_MODELO") or pred / "data/ml/export" / fixture_paridad["model_version"]
+    m = _ruta(os.environ.get("RED_EQUIV_MODELO")) or pred / "data/ml/export" / fixture_paridad["model_version"]
     if not (m / "manifest.json").exists():
         pytest.skip(f"sin export en {m}")
     return m
@@ -74,7 +73,7 @@ def modelo(pred, fixture_paridad):
 
 @pytest.fixture(scope="module")
 def recorridos(pred):
-    d = _env("RED_EQUIV_RECORRIDOS") or pred.parent / "proyectoconsola/data/line_shapes"
+    d = _ruta(os.environ.get("RED_EQUIV_RECORRIDOS")) or pred.parent / "proyectoconsola/data/line_shapes"
     if not d.is_dir():
         pytest.skip(f"sin recorridos en {d}")
     return d
@@ -88,7 +87,7 @@ def _sin_eta0(r):
 
 def _resumen(clave, valor):
     RESUMEN[clave] = valor
-    salida = _env("RED_EQUIV_SALIDA")
+    salida = _ruta(os.environ.get("RED_EQUIV_SALIDA"))
     if salida:
         salida.write_text(json.dumps(RESUMEN, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\n[equivalencia] {clave}: {json.dumps(valor, ensure_ascii=False)}")
@@ -158,7 +157,7 @@ def test_fixture_de_paridad_da_lo_mismo_con_red_que_con_el_original(pred, fixtur
 
 @pytest.fixture(scope="module")
 def dia(pred, recorridos):
-    g = _env("RED_EQUIV_GRABACIONES")
+    g = _ruta(os.environ.get("RED_EQUIV_GRABACIONES"))
     d = os.environ.get("RED_EQUIV_DIA", "2026-09-15")
     if g is None or not (g / f"{d}.ndjson.gz").exists():
         pytest.skip("sin RED_EQUIV_GRABACIONES o sin el día")
