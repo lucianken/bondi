@@ -1,6 +1,6 @@
 # Spec: servicio de estado v0 (F1.7)
 
-**Estado: propuesta (2026-11-27), pendiente de aprobación del usuario. No se escribe código hasta que se apruebe.**
+**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión. Excepción: el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`) sigue en propuesta.**
 
 Parte: **red / backend** (`red/estado/`, contenedor; la lógica importable en `red/python/red/`). Depende de F1.4 (contrato `docs/contratos/estado.md`: forma del campo, endpoint interno, tiempo máximo de respuesta, versión) y de F1.5 (`red-reglas.md`). Lo consume F2.1 (el caché). Comparte con F1.6 (`red-paquete.md`) el paquete sintético de pruebas y la medición del ETA. Lectura previa: `ROADMAP.md` (Contratos 3; "Decisión abierta: ETA en el teléfono o en el servidor"; F1.7), `adr/0006-estado-del-coche.md`, `specs/prediccion.md` ("Reglas que hoy aplica la app y pasan al servicio de estado"), `specs/avance-rumbo.md`. Contratos citados por nombre (los escribe otra tarea): `docs/contratos/estado.md`, `lote.md`, `paquete.md`.
 
