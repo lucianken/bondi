@@ -65,7 +65,9 @@ def fixture_paridad():
 
 @pytest.fixture(scope="module")
 def modelo(pred, fixture_paridad):
-    m = _ruta(os.environ.get("RED_EQUIV_MODELO")) or pred / "data/ml/export" / fixture_paridad["model_version"]
+    m = _ruta(os.environ.get("RED_EQUIV_MODELO"))
+    if m is None:
+        m = pred / "data/ml/export" / fixture_paridad["model_version"]
     if not (m / "manifest.json").exists():
         pytest.skip(f"sin export en {m}")
     return m
@@ -73,7 +75,9 @@ def modelo(pred, fixture_paridad):
 
 @pytest.fixture(scope="module")
 def recorridos(pred):
-    d = _ruta(os.environ.get("RED_EQUIV_RECORRIDOS")) or pred.parent / "proyectoconsola/data/line_shapes"
+    d = _ruta(os.environ.get("RED_EQUIV_RECORRIDOS"))
+    if d is None:
+        d = pred.parent / "proyectoconsola/data/line_shapes"
     if not d.is_dir():
         pytest.skip(f"sin recorridos en {d}")
     return d
