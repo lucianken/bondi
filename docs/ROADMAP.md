@@ -88,7 +88,7 @@ Se definen y versionan en `bondi/docs/contratos/`. Cada contrato tiene número d
 
 Esa parte está en TypeScript y tiene su referencia en Python en `red/`; un test de paridad verifica que den lo mismo, dentro del mismo repo.
 
-**Decisión abierta: ETA en el teléfono o en el servidor** (anotada 2026-11-27). Vigente: el ONNX corre en el teléfono. Alternativa: el servidor calcula, en cada lote, el ETA de cada coche a cada parada que tiene adelante (horizonte ~40 min), solo para las líneas que alguien está mirando, y lo manda en el lote; la app interpola entre paradas para un punto cualquiera. A favor: la app no baja ~5 MB de runtime y modelo, no hay que portar nada cuando el modelo pide entradas nuevas, y las notificaciones (F12) y el destino (F7) usan los mismos ETA. En contra: CPU del servidor, que crece con las líneas mirando (≤ ~130), no con los usuarios. No depende de la ventana de historial (el modelo de ETA usa el estado actual del coche, no su historial) ni bloquea la Fase 1: las dos variantes consumen el mismo `estado`. **Se decide con una medición**: CPU por lote de calcular esos ETA con el export vigente, hecha al armar F1.6/F1.7. Hasta entonces, F3.2 no empieza la parte de ONNX.
+**Decisión abierta: ETA en el teléfono o en el servidor** (anotada 2026-11-27). Vigente: el ONNX corre en el teléfono. Alternativa: el servidor calcula, en cada lote, el ETA de cada coche a cada parada que tiene adelante (horizonte ~40 min), solo para las líneas que alguien está mirando, y lo manda en el lote; la app interpola entre paradas para un punto cualquiera. A favor: la app no baja ~5 MB de runtime y modelo, no hay que portar nada cuando el modelo pide entradas nuevas, y las notificaciones (F12) y el destino (F7) usan los mismos ETA. En contra: CPU del servidor, que crece con las líneas mirando (≤ ~130), no con los usuarios. El modelo de ETA no usa el historial del coche, pero sí el de los demás: dos entradas (`tlb`, tiempo desde que pasó el último coche por el punto objetivo, y `lbf`, si se encontró) salen de los pings de los otros coches de los últimos ~20 min (corrección del 2026-11-27; antes este párrafo decía que no usaba historial). Con el lote sin historial, el teléfono no puede calcularlas: o se fijan en "sin dato" (`tlb` = 3600, `lbf` = 0; costo medido en v2b ≈ +0,35 s de MAE, a repetir con v4), o el lote trae ese dato por parada, o el ETA va al servidor, donde el historial está disponible. Esto pesa a favor del servidor y entra en la misma medición. No bloquea la Fase 1: las dos variantes consumen el mismo `estado`. **Se decide con una medición**: CPU por lote de calcular esos ETA con el export vigente, hecha al armar F1.6/F1.7. Hasta entonces, F3.2 no empieza la parte de ONNX.
 
 **Cuándo un cambio toca la app:**
 
@@ -171,7 +171,7 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F1.3 | Recorridos, paradas y sus scripts a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.4 | Contrato de estado del coche | F0.2 | sin empezar |
 | F1.5 | Paquete Python `red` (asignación, sentido, carga, entradas del modelo, referencia de inferencia) e import desde `prediccion colectivos` | F0.4 | sin empezar |
-| F1.6 | Export ONNX, fixture de paridad, validador y publicación del paquete en `red/paquete/` | F1.1, F1.5 | sin empezar |
+| F1.6 | Export ONNX, fixture de paridad, validador y publicación del paquete en `red/paquete/` | F1.1, F1.5 (el fixture "dado el estado", F1.7) | sin empezar |
 | F1.7 | Servicio de estado v0: la asignación vigente en un contenedor | F1.4, F1.5 | sin empezar |
 | F1.8 | Paquete nuevo sin reentrenar cuando cambian los recorridos | F1.6 | sin empezar |
 | F2.1 | Caché portado a `services/cache`: identificación, estado, versión activa | F1.1, F1.7 | sin empezar |
@@ -183,7 +183,7 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F2.7 | Términos de uso de las fuentes (API CABA, mapa base) | — | sin empezar |
 | F2.8 | Nombre, dominio e ícono definitivos | usuario | sin empezar |
 | F3.1 | Base de `apps/web`: Vite + TS + React + Tailwind + shadcn/ui, dos builds | F0.1, ADR 0001 | sin empezar |
-| F3.2 | `packages/core` en TS con paridad contra `red/` | F1.5, F1.6 | sin empezar |
+| F3.2 | `packages/core` en TS con paridad contra `red/` | F1.5, F1.6, F1.7 | sin empezar |
 | F3.3 | Sistema de diseño: tokens, modo oscuro, textos es-AR, lugar de avisos | F3.1 | sin empezar |
 | F3.4 | Pantalla de inicio | F3.3 | sin empezar |
 | F3.5 | Pantalla de línea: mapa + hoja inferior | F3.3 | sin empezar |
