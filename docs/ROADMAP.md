@@ -174,9 +174,9 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F1.2 | `LABEL_LINE_MAP`, pendientes y su ciclo de resolución a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.3 | Recorridos, paradas y sus scripts a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.4 | Contrato de estado del coche | F0.2 | sin empezar |
-| F1.5 | Paquete Python `red` (asignación, sentido, carga, entradas del modelo, referencia de inferencia) e import desde `prediccion colectivos` | F0.4 | primera mitad hecha 2026-11-28 (paquete `red` en `bondi`, equivalencia exacta: 19.945 casos del fixture y replay del 2026-09-15, 0 diferencias; PR #1). Falta repuntar los imports de `prediccion colectivos` (coordinar con el usuario) |
+| F1.5 | Paquete Python `red` (asignación, sentido, carga, entradas del modelo, referencia de inferencia) e import desde `prediccion colectivos` | F0.4 | primera mitad hecha 2026-11-28 (paquete `red` en `bondi`, equivalencia exacta: 19.945 casos del fixture y replay del 2026-09-15, 0 diferencias; PR #1). Segunda mitad (repuntar `prediccion colectivos` a `red`, tag `red-v0.1.0`) en curso 2026-11-28, commits locales sin push en `prediccion colectivos`; checkpoint en su `ARQUITECTURA.md` §11, «Checkpoint F1.5 (2026-11-28)» |
 | F1.6 | Export ONNX, fixture de paridad, validador y publicación del paquete en `red/paquete/` | F1.1, F1.5 (el fixture "dado el estado", F1.7) | sin empezar |
-| F1.7 | Servicio de estado v0: la asignación vigente en un contenedor | F1.4, F1.5 | sin empezar |
+| F1.7 | Servicio de estado v0: la asignación vigente en un contenedor | F1.4, F1.5 | en curso 2026-11-28 en la rama `f1.7-estado` (worktree `Dondeestaelbondi/bondi-f17`, sin push), con enchufe de modelos de ramal y renombre a «servicio de identificación de recorrido» (pedido del usuario); checkpoint al final de `docs/specs/red-estado.md` (o `red-recorrido.md`) de esa rama |
 | F1.8 | Paquete nuevo sin reentrenar cuando cambian los recorridos | F1.6 | sin empezar |
 | F2.1 | Caché portado a `services/cache`: identificación, estado, versión activa | F1.1, F1.7 | sin empezar |
 | F2.2 | Servidor pago, Cloudflare delante, despliegue automático | F2.1, ADR 0002 | sin empezar |
