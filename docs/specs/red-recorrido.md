@@ -188,3 +188,5 @@ Cierre anticipado (el usuario se quedó sin uso). Rama `f1.7-estado`, sin push.
 3. Escribir en `lote.md` la propuesta del campo de último paso por parada con el peso medido.
 4. Construir la imagen (`docker build -f red/recorrido/Dockerfile -t bondi-recorrido red/python`, en VMagente leyendo antes su `~/CLAUDE.md`) y registrar tamaño, arranque y prueba sin red.
 5. Marcar F1.7 en la tabla del ROADMAP cuando esté todo, con fecha y commit.
+
+**Nota de la sesión principal (2026-11-28):** los dos fallos de equivalencia (primitivas y lectura de la grabación) se corrieron mientras otro agente modificaba `prediccion colectivos` (segunda mitad de F1.5: repuntar imports a `red` y borrar copias). Lo más probable es que el original contra el que se comparó estuviera cambiando. Volver a correr la equivalencia recién cuando esté cerrado el checkpoint F1.5 de `prediccion colectivos/ARQUITECTURA.md` §11, y contra el tag `pre-red` si las copias ya no existen.
