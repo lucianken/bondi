@@ -4,9 +4,9 @@
 
 Parte: **red** (export y referencia en Python, `red/paquete/` y `red/python/red/`) y **`core`** (la parte del punto del usuario en TypeScript, si el ETA se calcula en el teléfono) o **servicio** (si se calcula en el servidor). Ante duda manda la referencia ejecutable: `predict_from_raw` en `red/python/red/` (hoy `prediccion/inference/path_reference.py`), probada contra el pipeline de evaluación.
 
-**Numeración.** Este contrato conserva la numeración heredada (2.3): mayor si cambia el significado de una salida o de un campo existente; menor con agregados compatibles. La app acepta el mismo mayor y un menor igual o superior al que implementó; rechaza otro mayor y un manifest sin los campos que exige. (Hoy `checkContract` exige 2.2 o mayor, `stops.next_cap_m` y `stops_m` con `stops_feature`.) **[propuesta]** Con la asignación fuera del contrato, `assignment.direction_rule = trailing_run` deja de ser exigencia de la app: la verifica el servicio de estado al cargar el paquete (`estado.md`).
+**Numeración.** Este contrato conserva la numeración heredada (2.3): mayor si cambia el significado de una salida o de un campo existente; menor con agregados compatibles. La app acepta el mismo mayor y un menor igual o superior al que implementó; rechaza otro mayor y un manifest sin los campos que exige. (Hoy `checkContract` exige 2.2 o mayor, `stops.next_cap_m` y `stops_m` con `stops_feature`.) **[propuesta]** Con la asignación fuera del contrato, `assignment.direction_rule = trailing_run` deja de ser exigencia de la app: la verifica el servicio de identificación de recorrido al cargar el paquete (`recorrido.md`).
 
-**Asignación.** La asignación de un ping a recorrido y sentido (ex §4 de `INFERENCIA_PATH.md`: shapes compatibles del coche, sentido por geometría, sentido por historial, provisionales, motivos de descarte del coche) **pasó a `estado.md`**. Este contrato recibe, por coche, los candidatos del `estado` (`shape_id`, `d_m`, `sentido`, `p`) como entrada y no sabe de dónde salen.
+**Asignación.** La asignación de un ping a recorrido y sentido (ex §4 de `INFERENCIA_PATH.md`: shapes compatibles del coche, sentido por geometría, sentido por historial, provisionales, motivos de descarte del coche) **pasó a `recorrido.md`**. Este contrato recibe, por coche, los candidatos del `recorrido` (`shape_id`, `d_m`, `sentido`, `p`) como entrada y no sabe de dónde salen.
 
 ## Dónde corre el ETA (decisión abierta)
 
@@ -24,7 +24,7 @@ Vigente: el ONNX corre en el teléfono (`onnxruntime-web` 1.24.3, WASM). Alterna
 | Archivo | Contenido |
 |---|---|
 | `modelo/path_eta.onnx` | Red, opset 17, `B` (candidatos) y `N` (tramos) dinámicos. Hoy 2,65 MB. El mapa de la ciudad (grilla de 500 m con embeddings) está dentro del ONNX. |
-| `modelo/manifest.json` | `contract_version`, `model_version`, `checkpoint`, `onnx` (entradas, salidas, `dtypes`, `state_columns`), tabla `lines` línea → `line_idx`, `start_unknown`, `stops_feature`, `constants`, `assignment` (para el servicio de estado), `stops` (`decimals`, `next_cap_m`, `n_stops`, `rule`), `n_shapes`, `n_cells`, y opcional `reshaped_from` (informativo, la app lo ignora). Sin `files`: el tamaño y el `sha256` de cada archivo viven en el manifest del paquete. |
+| `modelo/manifest.json` | `contract_version`, `model_version`, `checkpoint`, `onnx` (entradas, salidas, `dtypes`, `state_columns`), tabla `lines` línea → `line_idx`, `start_unknown`, `stops_feature`, `constants`, `assignment` (para el servicio de identificación de recorrido), `stops` (`decimals`, `next_cap_m`, `n_stops`, `rule`), `n_shapes`, `n_cells`, y opcional `reshaped_from` (informativo, la app lo ignora). Sin `files`: el tamaño y el `sha256` de cada archivo viven en el manifest del paquete. |
 | `recorridos/<línea>.json` | Por recorrido: `id`, `points`, `cells`, `n_cells`, `stops_m`, `length_m` (más lo de dibujo). `cells` son los puntos medios (lat, lon) de las celdas de 250 m (la celda `j` cubre `[250j, 250(j+1)]` m; la última es parcial y su punto medio se satura al largo del shape), exactamente los del entrenamiento. `stops_m` son las paradas del recorrido proyectadas sobre el shape, en metros desde su inicio, ordenadas, a `stops.decimals` decimales. El cliente no recalcula nada de esto. |
 
 `--reshape` del export (reconstruir `seg_lat`, `seg_lon`, `shape_off` y `stop_key` con los recorridos actuales sin reentrenar; el ONNX queda idéntico) es el mecanismo de F1.8. El campo `reshaped_from` es informativo y no cambia la versión del contrato.
@@ -33,15 +33,15 @@ Vigente: el ONNX corre en el teléfono (`onnxruntime-web` 1.24.3, WASM). Alterna
 
 - **2.1** agrega el sentido por geometría y el ajuste del punto del usuario al recorrido.
 - **2.2** agrega las paradas por tramo: `manifest.stops_feature`, `manifest.stops`, `stops_m` por recorrido, y las entradas `seg_stop_n` y `seg_stop_next` del ONNX. Un manifest con `stops_feature = true` declara 2.2 o mayor. Un cliente 2.1 sobre un modelo 2.2 falla (el ONNX pide entradas que no arma).
-- **2.3** cambia la regla de sentido por historial (`trailing_run`); el ONNX y los recorridos no cambian. Hoy es parte de `estado.md`.
+- **2.3** cambia la regla de sentido por historial (`trailing_run`); el ONNX y los recorridos no cambian. Hoy es parte de `recorrido.md`.
 
 ## Inventario de entradas
 
 | Entrada | Entrenamiento | Tiempo real |
 |---|---|---|
 | línea → `line_idx` | sufijo del label vía `LABEL_LINE_MAP` | la línea del lote; `line_idx` de `modelo/manifest.json` `lines` (nunca `route_id` ni `trip_id`) |
-| `shape_id` / recorrido | etiqueta elegida ex post sobre el viaje completo; cada fila es "ETA si va por este recorrido" | **no existe**: se calcula el ETA de cada candidato del `estado` |
-| posición del coche `d_P` | proyección del ping sobre el shape | `d_m` del candidato en el `estado` |
+| `shape_id` / recorrido | etiqueta elegida ex post sobre el viaje completo; cada fila es "ETA si va por este recorrido" | **no existe**: se calcula el ETA de cada candidato del `recorrido` |
+| posición del coche `d_P` | proyección del ping sobre el shape | `d_m` del candidato en el `recorrido` |
 | punto `T` (`rem = d_T − d_P`) | par futuro del mismo viaje | punto proyectado sobre cada candidato (usuario o parada) |
 | tramos de 250 m, celda → embedding | derivados de (shape, `d_P`, `d_T`) | derivables con `recorridos/` |
 | paradas por tramo | de `stops_m` y del tramo recortado | derivables con `stops_m` |
@@ -107,11 +107,11 @@ GPS o toque en el mapa: el punto más cercano entre los shapes de la línea (`pr
 ### Recorridos que sirven el punto (`user_shapes`)
 
 - **Parada elegida:** los shapes cuyo nombre figura en los recorridos de la parada (con perp ≤ `stop_max_perp_m`); sin coincidencia por nombre, los shapes a ≤ `stop_fallback_perp_m`. El resto: `no_sirve_parada`.
-- **Ubicación GPS o toque (`punto`):** los shapes compatibles con la posición (`compatible_shapes` de `estado.md`, con `tol_m` y `margin_m`); el resto: `paralela` o, si perp > `tol_m`, `usuario_fuera_del_recorrido`.
+- **Ubicación GPS o toque (`punto`):** los shapes compatibles con la posición (`compatible_shapes` de `recorrido.md`, con `tol_m` y `margin_m`); el resto: `paralela` o, si perp > `tol_m`, `usuario_fuera_del_recorrido`.
 
 ### `rem`, llegando y ya pasó
 
-Para cada candidato del `estado` que sirve el punto: `rem = d_T − d_m`. `rem < 0`: no pasa (`ya_paso`). `0 ≤ rem < min_rem_m` (100 m): pasa como "llegando" (ETA 0; el modelo no se entrenó por debajo de 100 m). `rem ≥ min_rem_m`: candidato con ETA. Ningún candidato pasa: `pasado` si alguno tenía `rem < 0`; si no, `sin_candidatos`. El agrupado ("Viene", "Puede venir", "Sentido sin confirmar") y los textos son presentación y están en `docs/specs/prediccion.md`.
+Para cada candidato del `recorrido` que sirve el punto: `rem = d_T − d_m`. `rem < 0`: no pasa (`ya_paso`). `0 ≤ rem < min_rem_m` (100 m): pasa como "llegando" (ETA 0; el modelo no se entrenó por debajo de 100 m). `rem ≥ min_rem_m`: candidato con ETA. Ningún candidato pasa: `pasado` si alguno tenía `rem < 0`; si no, `sin_candidatos`. El agrupado ("Viene", "Puede venir", "Sentido sin confirmar") y los textos son presentación y están en `docs/specs/prediccion.md`.
 
 ## Casos límite
 
@@ -127,6 +127,6 @@ Para cada candidato del `estado` que sirve el punto: `rem = d_T − d_m`. `rem <
 Dos verificaciones:
 
 1. **Export:** ONNX contra PyTorch sobre 1.000 filas seen y 1.000 heldout (diferencia máxima observada 0,002 s; tolerancia 0,5 s), y referencia numpy desde lat/lon crudos contra la evaluación (< 0,5 s en las filas reconstruibles). La hace `red/paquete/` en cada armado.
-2. **`core` contra la referencia:** con el `estado` como entrada, `packages/core` da lo mismo que la referencia Python (ajuste al recorrido y ETA de cada candidato) con el fixture de paridad que genera `red/paquete/` en CI (hoy `gen_path_parity_fixture.py`): ±0,5 s (diferencia observada ≤ 0,003 s). Con shapes superpuestos el desempate del mínimo puede variar por ruido de float32: se acepta si el shape de Python queda a ≤ 0,5 s del mínimo. Si el ETA corre en el servidor, el mismo fixture se prueba contra el servicio.
+2. **`core` contra la referencia:** con el `recorrido` como entrada, `packages/core` da lo mismo que la referencia Python (ajuste al recorrido y ETA de cada candidato) con el fixture de paridad que genera `red/paquete/` en CI (hoy `gen_path_parity_fixture.py`): ±0,5 s (diferencia observada ≤ 0,003 s). Con shapes superpuestos el desempate del mínimo puede variar por ruido de float32: se acepta si el shape de Python queda a ≤ 0,5 s del mínimo. Si el ETA corre en el servidor, el mismo fixture se prueba contra el servicio.
 
-Los casos de asignación del fixture actual (sentido por geometría, provisionales, ya pasó con historial, etc.) pasan a verificarse contra el servicio de estado (`estado.md`); este contrato solo cubre lo que ocurre dado el `estado`.
+Los casos de asignación del fixture actual (sentido por geometría, provisionales, ya pasó con historial, etc.) pasan a verificarse contra el servicio de identificación de recorrido (`recorrido.md`); este contrato solo cubre lo que ocurre dado el `recorrido`.

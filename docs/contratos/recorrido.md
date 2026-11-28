@@ -1,17 +1,17 @@
-# Contrato: estado del coche (versión 1)
+# Contrato: recorrido del coche (versión 1)
 
 **Estado: propuesta (2026-11-27).** Lo escribe F1.4 (ADR 0006) y lo implementa F1.7 (servicio) y F2.1 (caché). Marcas: **[propuesta]** decisión que sale de este documento; **[a definir]** cifra que falta.
 
-Parte: **red** (`red/estado/` lo calcula con `red/python/red/`) y **backend** (el caché lo pide y lo adjunta). La app lo consume sin saber cómo se calculó.
+Parte: **red** (`red/recorrido/` lo calcula con `red/python/red/`) y **backend** (el caché lo pide y lo adjunta). La app lo consume sin saber cómo se calculó.
 
 ## Qué es
 
 Para cada coche, qué recorrido puede estar haciendo, en qué sentido y a qué distancia del inicio. Asignación y ramal juntos. Por dentro puede ser el juego de reglas de hoy (v0), un prior de ramal o un modelo: nada de eso es parte del contrato.
 
-## Forma de `estado`
+## Forma de `recorrido`
 
 ```
-estado: { candidatos: [ { shape_id, p, sentido, d_m }, ... ], version: 1, diag?: { ... } }
+recorrido: { candidatos: [ { shape_id, p, sentido, d_m }, ... ], version: 1, diag?: { ... } }
 ```
 
 | Campo | Tipo | Unidad | Opcional | Significado |
@@ -24,7 +24,7 @@ estado: { candidatos: [ { shape_id, p, sentido, d_m }, ... ], version: 1, diag?:
 | `version` | entero | — | no | Versión de este contrato (`1`). **[propuesta]** No es la versión de las reglas del servicio (esa va en `diag.servicio`). |
 | `diag` | objeto | — | sí | Detalle de diagnóstico, solo en la respuesta del laboratorio (ver abajo). |
 
-Un coche **sin `estado`** (la clave ausente del coche en el lote) se dibuja en el mapa y no se predice. `estado` con `candidatos: []` tampoco se predice; la diferencia es que el servicio sí respondió (el laboratorio ve el motivo en `diag`).
+Un coche **sin `recorrido`** (la clave ausente del coche en el lote) se dibuja en el mapa y no se predice. `recorrido` con `candidatos: []` tampoco se predice; la diferencia es que el servicio sí respondió (el laboratorio ve el motivo en `diag`).
 
 **Invariante:** los candidatos de un coche son todos `adelante` o todos `sin_confirmar`; nunca mezclados (regla 5 de la asignación: un coche solo es provisional si ningún recorrido tiene sentido conocido).
 
@@ -42,7 +42,7 @@ Un coche **sin `estado`** (la clave ausente del coche en el lote) se dibuja en e
 
 ## `diag` (solo laboratorio) **[propuesta]**
 
-Campo opcional de `estado`. El caché lo guarda en memoria hasta el próximo lote y lo incluye **únicamente** en `lab/linea/<N>.json`; nunca en `linea/<N>.json` ni en `flota.json`. El producto no lo recibe ni lo conoce: un `estado` válido para el producto es el mismo sin `diag`.
+Campo opcional de `recorrido`. El caché lo guarda en memoria hasta el próximo lote y lo incluye **únicamente** en `lab/linea/<N>.json`; nunca en `linea/<N>.json` ni en `flota.json`. El producto no lo recibe ni lo conoce: un `recorrido` válido para el producto es el mismo sin `diag`.
 
 ```
 diag: {
@@ -75,13 +75,13 @@ El tamaño por coche es del orden de los cientos de bytes; el caché lo retiene 
 | `no_sirve_parada` | app | Con parada elegida: el recorrido no figura en la lista de la parada (por nombre y `stop_max_perp_m`; respaldo `stop_fallback_perp_m`). |
 | `paralela`, `usuario_fuera_del_recorrido` | app | Con punto (GPS o toque): el recorrido no es compatible con la posición del usuario (`tol_m`, `margin_m` del paquete). |
 | `ya_paso` | app | `rem = d_T − d_m < 0` para el recorrido. `0 ≤ rem < min_rem_m` es "llegando". |
-| Grupos (`seguro`, `puede_venir`, `provisional`), ETA, textos | app | Sobre los candidatos del `estado` que sirven el punto. |
+| Grupos (`seguro`, `puede_venir`, `provisional`), ETA, textos | app | Sobre los candidatos del `recorrido` que sirven el punto. |
 
 ## Cómo el caché llama al servicio
 
-Una llamada por lote nuevo, **HTTP por la red interna del Compose, nunca expuesto**: el servicio no publica puertos; el caché lo alcanza por su nombre de servicio (`http://estado:8080`). Nada fuera de `services/cache` y `services/lab-api` lo llama (lo verifica la CI). Los DNS de la casa no se tocan: el nombre se resuelve con el DNS del Compose.
+Una llamada por lote nuevo, **HTTP por la red interna del Compose, nunca expuesto**: el servicio no publica puertos; el caché lo alcanza por su nombre de servicio (`http://recorrido:8080`). Nada fuera de `services/cache` y `services/lab-api` lo llama (lo verifica la CI). Los DNS de la casa no se tocan: el nombre se resuelve con el DNS del Compose.
 
-### Pedido: `POST /v1/estado`
+### Pedido: `POST /v1/recorrido`
 
 Cuerpo JSON (gzip permitido):
 
@@ -98,17 +98,17 @@ Cuerpo JSON (gzip permitido):
 | `paquete` | Paquete con el que se identificó el lote. El servicio calcula con ese paquete; si no lo tiene cargado, responde `409` y el caché lo trata como "no respondió". |
 | `coches` | Los coches del lote con línea resuelta (los sin línea no se mandan). Es toda la flota del lote, no solo una línea: el servicio la necesita completa para versiones futuras (prior de ramal). |
 | `historial` | Por coche, sus pings ordenados por `ts` (los mismos del anillo del caché): al menos 20 min, o más si el servicio lo pide. Formato `[ts, lat, lon, speedKmh]` (el de `Prediccion.record`). Incluye el ping actual. |
-| `diag` | Si el servicio incluye `diag` en cada `estado`. |
+| `diag` | Si el servicio incluye `diag` en cada `recorrido`. |
 
 Es **sin estado**: cada pedido lleva todo. **[propuesta]** Alternativa descartada: mandar solo el ping nuevo y que el servicio mantenga su historial; obliga a sincronizar dos copias, y al reiniciar el servicio se pierde el historial de 20 min. Costo de la propuesta: ≈ miles de coches × ≈ 20+ pings por lote por red interna (del orden de varios MB sin comprimir por lote; **[a definir]** medirlo en F1.7; con gzip en un Compose local es despreciable frente a los 60 s).
 
 ### Respuesta: `200`
 
 ```
-{ "v": 1, "paquete": "20261127-01", "estados": { "1234": { "candidatos": [...], "version": 1, "diag": {...} }, ... }, "ms": 1480 }
+{ "v": 1, "paquete": "20261127-01", "recorridos": { "1234": { "candidatos": [...], "version": 1, "diag": {...} }, ... }, "ms": 1480 }
 ```
 
-`estados` trae una entrada por coche del pedido que el servicio evaluó. Un coche ausente en `estados` queda sin `estado` en el lote. El servicio **valida** que sus `shape_id` pertenezcan al `paquete` que le pidieron.
+`recorridos` trae una entrada por coche del pedido que el servicio evaluó. Un coche ausente en `recorridos` queda sin `recorrido` en el lote. El servicio **valida** que sus `shape_id` pertenezcan al `paquete` que le pidieron.
 
 ### Carga de paquetes (para la activación de `paquete.md`)
 
@@ -118,13 +118,13 @@ Es **sin estado**: cada pedido lleva todo. **[propuesta]** Alternativa descartad
 ### Tiempo máximo de respuesta
 
 **Propuesta: 10 s por lote** (conexión y respuesta, tope duro del caché). **[a definir]** el valor final tras medir F1.7. Motivo contra la cadencia de 60 s:
-- El caché no puede publicar el lote hasta tener el `estado`, y todo segundo de espera es un segundo más de antigüedad del dato para cada usuario. La app descuenta la edad del ping del ETA, así que el efecto es de frescura, no de error; igual conviene que sea chico.
+- El caché no puede publicar el lote hasta tener el `recorrido`, y todo segundo de espera es un segundo más de antigüedad del dato para cada usuario. La app descuenta la edad del ping del ETA, así que el efecto es de frescura, no de error; igual conviene que sea chico.
 - 10 s es 1/6 del ciclo: con la consulta a la API CABA y la publicación (hoy unos pocos segundos de `proximoLote`), el lote se publica antes de que llegue el siguiente con holgura de varios segundos, y un servicio lento no se acumula entre lotes (el pedido del lote N se abandona al llegar el N+1).
 - Si la medición de F1.7 da que el servicio responde en menos de 2 s con la flota completa, el tope se baja a ~5 s para acotar la demora peor posible.
 
 ### Si el servicio no responde a tiempo
 
-El caché **publica el lote sin `estado`** (todos los coches, sin la clave `estado`): coches en el mapa, sin predicción; y alerta (F2.4, "lotes sin `estado`"). No reutiliza el `estado` del lote anterior (las posiciones cambiaron, los `d_m` quedarían desfasados). Mismo tratamiento ante `409`, `422`, error de red o respuesta inválida. El lote siguiente vuelve a intentar.
+El caché **publica el lote sin `recorrido`** (todos los coches, sin la clave `recorrido`): coches en el mapa, sin predicción; y alerta (F2.4, "lotes sin `recorrido`"). No reutiliza el `recorrido` del lote anterior (las posiciones cambiaron, los `d_m` quedarían desfasados). Mismo tratamiento ante `409`, `422`, error de red o respuesta inválida. El lote siguiente vuelve a intentar.
 
 ## Regla de la versión 0 (F1.7)
 
@@ -157,4 +157,4 @@ La app usa de estas reglas solo `compatible_shapes` para el punto del usuario cu
 
 ## Versiones
 
-`version` = 1. La app acepta 1 (y N−1 cuando exista); un `estado` con `version` mayor se ignora (el coche no se predice). Cambia la forma de `candidatos` o el significado de un valor: versión nueva, con N−1 aceptada mientras dure el cambio.
+`version` = 1. La app acepta 1 (y N−1 cuando exista); un `recorrido` con `version` mayor se ignora (el coche no se predice). Cambia la forma de `candidatos` o el significado de un valor: versión nueva, con N−1 aceptada mientras dure el cambio.

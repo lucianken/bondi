@@ -8,18 +8,18 @@ Hoy cada usuario hace que una función de Vercel consulte la API CABA en cada ac
 
 El producto necesita:
 
-- Un único consumidor de la API CABA (el caché), que guarda historial por coche: al menos 20 min (sin historial, el primer minuto es ciego: con 1 ping, MAE del próximo coche 230 s contra 99 s con 2 o más). La ventana exacta la define lo que necesite el servicio de estado: si identificar el ramal pide 60 min o más, se amplía (decisión del usuario, 2026-11-27; todavía no se sabe). El historial es procesamiento del servidor: no viaja a la app.
-- Un servicio de estado en Python (ADR 0006) que importa el paquete `red`, y una API del laboratorio.
+- Un único consumidor de la API CABA (el caché), que guarda historial por coche: al menos 20 min (sin historial, el primer minuto es ciego: con 1 ping, MAE del próximo coche 230 s contra 99 s con 2 o más). La ventana exacta la define lo que necesite el servicio de identificación de recorrido: si identificar el ramal pide 60 min o más, se amplía (decisión del usuario, 2026-11-27; todavía no se sabe). El historial es procesamiento del servidor: no viaja a la app.
+- Un servicio de identificación de recorrido en Python (ADR 0006) que importa el paquete `red`, y una API del laboratorio.
 - Que el costo no crezca con los usuarios.
 
-Decisión del usuario, 2026-11-27: el servidor da posiciones, estados y lo necesario para predecir; si se cae, está caído todo. El caché actual (`flota-historial`) corre en VMagente, un equipo de la casa; el objetivo 3 del roadmap prohíbe que el producto dependa de equipos de la casa.
+Decisión del usuario, 2026-11-27: el servidor da posiciones, recorridos y lo necesario para predecir; si se cae, está caído todo. El caché actual (`flota-historial`) corre en VMagente, un equipo de la casa; el objetivo 3 del roadmap prohíbe que el producto dependa de equipos de la casa.
 
 Vercel Hobby (gratis) no permite uso comercial, y el producto va a tener publicidad a partir de 3.000 usuarios activos por mes.
 
 ## Decisión
 
-- Un servidor pago, chico, con Docker Compose: caché (`services/cache`), servicio de estado (`red/estado/`) y API del laboratorio (`services/lab-api`).
-- Cloudflare delante. Ningún puerto abierto más que el del proxy o túnel. El caché habla con el servicio de estado solo por HTTP interno del Compose, nunca expuesto.
+- Un servidor pago, chico, con Docker Compose: caché (`services/cache`), servicio de identificación de recorrido (`red/recorrido/`) y API del laboratorio (`services/lab-api`).
+- Cloudflare delante. Ningún puerto abierto más que el del proxy o túnel. El caché habla con el servicio de identificación de recorrido solo por HTTP interno del Compose, nunca expuesto.
 - Despliegue automático desde la CI al publicar una versión.
 - El producto web es 100 % estático, en un hosting que permita uso comercial. Sin funciones propias.
 - Disponibilidad: reinicio automático, estado en disco, `stale-if-error` en Cloudflare. Con el caché caído, la app muestra el último dato atenuado con su antigüedad y no llama a otra fuente.
@@ -27,13 +27,13 @@ Vercel Hobby (gratis) no permite uso comercial, y el producto va a tener publici
 
 ## Alternativas descartadas
 
-- **Cloudflare Workers + Durable Objects:** hay que reescribir el escritor del caché, y el servicio de estado es Python (importa `red`); no corre en Workers.
-- **Vercel:** el plan gratis no permite uso comercial y no resuelve el estado (el historial de 20 min y el servicio de estado necesitan proceso persistente).
+- **Cloudflare Workers + Durable Objects:** hay que reescribir el escritor del caché, y el servicio de identificación de recorrido es Python (importa `red`); no corre en Workers.
+- **Vercel:** el plan gratis no permite uso comercial y no resuelve el estado (el historial de 20 min y el servicio de identificación de recorrido necesitan proceso persistente).
 - **Seguir en VMagente:** depende de un equipo de la casa, contra el objetivo 3.
 
 ## Consecuencias
 
-- Gana: un solo consumidor de CABA (el volumen hacia CABA no crece con los usuarios), el servicio de estado corre donde corre el caché, costo fijo.
+- Gana: un solo consumidor de CABA (el volumen hacia CABA no crece con los usuarios), el servicio de identificación de recorrido corre donde corre el caché, costo fijo.
 - Cuesta: un servidor pago por mes.
 - Riesgo: punto único de falla. Aceptado por el usuario. Mitigación: F2.1, F2.4 (monitoreo), segundo servidor si hace falta.
 - A verificar en F2.7: términos de la API Transporte CABA (uso comercial, límites de pedidos). No se afirma nada de ellos acá.

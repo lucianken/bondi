@@ -1,6 +1,6 @@
 # red/python
 
-Proyecto Python del paquete `red` (Python 3.13): las reglas de producción y la referencia de inferencia, una sola vez. Las importan el servicio de estado (F1.7) y `prediccion colectivos` (por versión). Tarea que lo llenó: F1.5 (`docs/specs/red-reglas.md`).
+Proyecto Python del paquete `red` (Python 3.13): las reglas de producción y la referencia de inferencia, una sola vez. Las importan el servicio de identificación de recorrido (F1.7) y `prediccion colectivos` (por versión). Tarea que lo llenó: F1.5 (`docs/specs/red-reglas.md`).
 
 ## Qué contiene
 
@@ -23,7 +23,7 @@ Los seis módulos se movieron tal cual: `diff --strip-trailing-cr` contra el ori
 
 ## Dependencias
 
-- Base: `numpy`. El servicio de estado instala `red` sin extras.
+- Base: `numpy`. El servicio de identificación de recorrido instala `red` sin extras.
 - Extra `referencia`: `onnxruntime` (corre la red en `Bundle.session`).
 - Extra `proyeccion`: `scipy` (modo `fast` de `ShapeIndex`).
 - `dev`: `pytest`, `ruff`, `vulture`.

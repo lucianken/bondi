@@ -1,6 +1,6 @@
 # Spec: recorridos y paradas
 
-Parte: **producto** y **laboratorio** (datos del paquete; fuente en `red/datos/line_shapes/`). Los recorridos que dibuja la app, los que usa el servicio de estado para asignar y los del modelo son los mismos archivos del mismo paquete.
+Parte: **producto** y **laboratorio** (datos del paquete; fuente en `red/datos/line_shapes/`). Los recorridos que dibuja la app, los que usa el servicio de identificación de recorrido para asignar y los del modelo son los mismos archivos del mismo paquete.
 
 ## Formato
 

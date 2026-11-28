@@ -13,7 +13,7 @@ Parte: **producto** y **laboratorio** (lógica en `packages/core`: `avance`, pur
 
 ## Banda de avance
 
-El marcador del coche queda en su último ping real (no se desplaza). Sobre el recorrido, delante del coche, se dibuja una fila de chevrons `›` azul/turquesa (borde claro) que apuntan en el sentido de avance: el coche está en algún punto ENTRE su último ping y unos metros más adelante, sin saber dónde exactamente. El recorrido de cada coche sale de `Prediccion.track` y `Core.trackOnShape` (el shape y el sentido salen del `estado`).
+El marcador del coche queda en su último ping real (no se desplaza). Sobre el recorrido, delante del coche, se dibuja una fila de chevrons `›` azul/turquesa (borde claro) que apuntan en el sentido de avance: el coche está en algún punto ENTRE su último ping y unos metros más adelante, sin saber dónde exactamente. El recorrido de cada coche sale de `Prediccion.track` y `Core.trackOnShape` (el shape y el sentido salen del `recorrido`).
 
 ### Quién tiene banda
 
@@ -23,7 +23,7 @@ Solo con punto del usuario elegido (parada, toque o ubicación) y solo los coche
 
 `Avance.bandLength`: `L = clamp(v · (edad del ping + CABA_TS_OFFSET_S), BAND_MIN_M = 150, BAND_MAX_M = 350)` (constantes de `avance`; 300–350 m por delante del último ping es lo que usa CuandoSubo como estimación). La banda va de `d0` (metros de la proyección del ping sobre el shape) a `d0 + L`, sin pasar el final del shape; puede pasar el punto del usuario.
 
-`v` (0–15 m/s): con predicción vigente, `rem_m / eta_model_s` del candidato elegido; sin punto del usuario (o antes de que llegue la predicción), la velocidad observada sobre el recorrido que trae el lote (campo a definir en F1.4; el servidor la calcula entre los dos últimos pings proyectados al shape, ≤ 3 min), o la que reporta el coche (`speedKmh`). Si hace falta una por candidato del `estado`, es parte de la definición del campo. "Ahora" = `serverTime` + tiempo local desde el último pedido. La punta crece con la edad del ping hasta el tope y se reinicia con ping nuevo.
+`v` (0–15 m/s): con predicción vigente, `rem_m / eta_model_s` del candidato elegido; sin punto del usuario (o antes de que llegue la predicción), la velocidad observada sobre el recorrido que trae el lote (campo a definir en F1.4; el servidor la calcula entre los dos últimos pings proyectados al shape, ≤ 3 min), o la que reporta el coche (`speedKmh`). Si hace falta una por candidato del `recorrido`, es parte de la definición del campo. "Ahora" = `serverTime` + tiempo local desde el último pedido. La punta crece con la edad del ping hasta el tope y se reinicia con ping nuevo.
 
 ### Dibujo
 

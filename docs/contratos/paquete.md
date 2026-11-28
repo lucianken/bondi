@@ -2,7 +2,7 @@
 
 **Estado: propuesta (2026-11-27).** Lo escribe F1.1 y lo aprueba el usuario. Hasta la aprobación no se implementa nada contra él. Las decisiones que son una propuesta (no salen de una fuente) están marcadas **[propuesta]**; las cifras que faltan, **[a definir]**.
 
-Parte: **red** (lo produce `red/paquete/`) y **backend** (lo activa el servidor). Lo consume la app, el caché y el servicio de estado.
+Parte: **red** (lo produce `red/paquete/`) y **backend** (lo activa el servidor). Lo consume la app, el caché y el servicio de identificación de recorrido.
 
 ## Qué es
 
@@ -30,10 +30,10 @@ El paquete no tiene reglas de la app ni código: son datos. La app no lo interpr
     path_eta.onnx
 ```
 
-- `<base>` es la URL del almacenamiento de objetos (ADR 0002, Cloudflare R2) delante del dominio propio. La app la toma de su config; el servidor y el servicio de estado, de la suya.
+- `<base>` es la URL del almacenamiento de objetos (ADR 0002, Cloudflare R2) delante del dominio propio. La app la toma de su config; el servidor y el servicio de identificación de recorrido, de la suya.
 - `manifest.json` es el **último** archivo que se sube. Una carpeta sin `manifest.json` no existe para nadie.
 - La carpeta es inmutable: nunca se reescribe un archivo de un paquete publicado. Un cambio es un paquete nuevo. Cada archivo se sirve con `Cache-Control: public, max-age=31536000, immutable`.
-- **Un solo conjunto de recorridos:** `recorridos/<línea>.json` es el archivo que usa el modelo (celdas y paradas por tramo), el servicio de estado (asignación) y la app (dibujo y paradas). No hay otra copia en el paquete ni en ningún otro lado (ver "Regla de los recorridos").
+- **Un solo conjunto de recorridos:** `recorridos/<línea>.json` es el archivo que usa el modelo (celdas y paradas por tramo), el servicio de identificación de recorrido (asignación) y la app (dibujo y paradas). No hay otra copia en el paquete ni en ningún otro lado (ver "Regla de los recorridos").
 
 ## `manifest.json`
 
@@ -43,7 +43,7 @@ El paquete no tiene reglas de la app ni código: son datos. La app no lo interpr
 | `paquete` | string | sí | Identificador (arriba). Igual al nombre de la carpeta. |
 | `creado` | string ISO 8601 UTC | sí | Cuándo se armó. |
 | `red` | string | sí | Versión del paquete Python `red` con que se armó (tag de git, p. ej. `red-0.3.0`). Es la versión de las reglas, del export y del validador. |
-| `contratos` | objeto | sí | Versión de cada contrato con que es compatible el contenido: `{ "paquete": 1, "lote": 1, "estado": 1, "modelo": "2.3" }`. `modelo` conserva la numeración del contrato de inferencia (ver `modelo.md`). |
+| `contratos` | objeto | sí | Versión de cada contrato con que es compatible el contenido: `{ "paquete": 1, "lote": 1, "recorrido": 1, "modelo": "2.3" }`. `modelo` conserva la numeración del contrato de inferencia (ver `modelo.md`). |
 | `modelo` | objeto | sí | `{ "version": "path_v4_l1_s1_r20261126", "contrato": "2.3", "lineas": 129 }`: la versión del modelo (hoy `activeModel` de `prediccion.json`), el contrato de modelo que cumple y la cantidad de líneas que trae. |
 | `fuentes` | objeto | sí | De dónde salieron los datos, para auditar: `{ "label_line_map": { "sha256": "..." }, "recorridos": { "commit": "...", "fecha": "AAAA-MM-DD" }, "checkpoint": { "path": "...", "sha256": "..." } }`. Informativo: la app lo ignora. En el paquete v0 `commit` es el del repo `proyectoconsola` (`reshaped_from.shapes_repo_commit` del manifest del modelo). |
 | `lineas` | objeto | sí | `{ "total": 129, "habilitadas": 118 }`. Debe coincidir con `recorridos/`, `modelo/manifest.json` y `calidad.json` (lo verifica el validador). |
@@ -87,7 +87,7 @@ Un archivo por línea. Es el `lines/<línea>.json` del export del modelo (contra
 | `name` | string | no | `name` del recorrido (OSM: "Línea 39 - Ramal 1: Barracas → …") | app (destino), laboratorio |
 | `short_name` | string | no | `shortName` | app |
 | `official_ref` | string | sí | `officialRef` (tag `official_ref` de OSM); ausente si OSM no lo tiene | app (chip) |
-| `length_m` | número | no | largo del recorrido | modelo, estado, app |
+| `length_m` | número | no | largo del recorrido | modelo, recorrido, app |
 | `points` | número[] | no | `[lat, lon, lat, lon, …]`, 6 decimales | todos (dibujo y proyección) |
 | `n_cells` | entero | no | cantidad de celdas de 250 m | modelo |
 | `cells` | número[] | no | `[lat, lon, …]` puntos medios de las celdas de 250 m | modelo |
@@ -130,7 +130,7 @@ Parámetros que la app necesita para ubicar el punto del usuario y presentar el 
 | `eta.stopped_mps` | m/s | 0,5 | `constants.stopped_mps` (coche quieto) |
 | `ping.max_ping_age_s` | s | 600 | `maxPingAgeS` de `prediccion.json` |
 
-Los parámetros de la **asignación del coche** (`history_window_s`, `direction_rule`, `min_near_pings`, `min_forward_frac`, `min_net_forward_m`, `step_moving_m`, `step_jump_m`, `heading_tol_deg`) no van a la app: los lee el servicio de estado de `modelo/manifest.json` (`assignment`). Ver `estado.md`.
+Los parámetros de la **asignación del coche** (`history_window_s`, `direction_rule`, `min_near_pings`, `min_forward_frac`, `min_net_forward_m`, `step_moving_m`, `step_jump_m`, `heading_tol_deg`) no van a la app: los lee el servicio de identificación de recorrido de `modelo/manifest.json` (`assignment`). Ver `recorrido.md`.
 
 ### `calidad.json`
 
@@ -170,9 +170,9 @@ Nada se borra: los paquetes viejos quedan para volver atrás. La política de re
 **El servidor es el dueño de la versión activa.** Secuencia:
 
 1. El caché baja el paquete propuesto, verifica `sha256` y `bytes`, y lo carga.
-2. El servicio de estado lo carga (`estado.md`, sección "Carga de paquetes") y confirma.
+2. El servicio de identificación de recorrido lo carga (`recorrido.md`, sección "Carga de paquetes") y confirma.
 3. El caché valida de nuevo lo que necesita (contratos compatibles, líneas, `LABEL_LINE_MAP` sin solapamientos) y recién entonces cambia.
-4. Desde el lote siguiente, cada respuesta dice `paquete: "<id>"`. El lote que identificó con el paquete A y calculó el estado con A dice A; nunca mezcla.
+4. Desde el lote siguiente, cada respuesta dice `paquete: "<id>"`. El lote que identificó con el paquete A y calculó el recorrido con A dice A; nunca mezcla.
 
 `actual.json` (`{ "activo": "<id>", "anterior": "<id>" }`) es un archivo **interno del servidor** (estado en disco del caché): no se publica ni lo lee la app. Volver atrás es poner `anterior` como `activo` y reiniciar la secuencia con ese paquete (ya está en el almacenamiento y fue validado).
 
@@ -180,7 +180,7 @@ Nada se borra: los paquetes viejos quedan para volver atrás. La política de re
 
 ## Compatibilidad N / N−1
 
-- Cada contrato tiene número de versión. La app acepta la versión **actual y la anterior** de cada contrato (`paquete`, `lote`, `estado`) y rechaza la siguiente sin romperse.
+- Cada contrato tiene número de versión. La app acepta la versión **actual y la anterior** de cada contrato (`paquete`, `lote`, `recorrido`) y rechaza la siguiente sin romperse.
 - El manifest declara con qué versiones se armó (`contrato` y `contratos`). La app compara con las que sabe leer:
   - todas conocidas (N o N−1): usa el paquete;
   - alguna mayor que la suya (N+1 o más): **no lo carga**; sigue con el paquete que tenía y muestra las posiciones sin ETA hasta que se actualice la app (es la misma situación que un lote con un `paquete` que no puede leer; ver `lote.md`). No mezcla.

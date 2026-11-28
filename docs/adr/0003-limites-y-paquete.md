@@ -14,11 +14,11 @@ Hoy las reglas de producción están repartidas entre dos proyectos: `proyectoco
 
 ## Decisión
 
-- Todo lo de producción en un repo, `bondi` (privado, `lucianken/bondi`): la app (producto y laboratorio), su backend (`services/`) y la red (`red/`: datos fuente, reglas, servicio de estado, armado del paquete).
+- Todo lo de producción en un repo, `bondi` (privado, `lucianken/bondi`): la app (producto y laboratorio), su backend (`services/`) y la red (`red/`: datos fuente, reglas, servicio de identificación de recorrido, armado del paquete).
 - **La app consume y `red/` produce.** La app no tiene reglas propias y no importa nada de `red/` (lo verifica la CI). Solo lee el paquete publicado y el lote del caché.
-- **Cada regla existe una sola vez, en `red/`**, importada por el servicio de estado y por la investigación (`prediccion colectivos` importa el paquete Python `red` por versión, tag de git, y la registra en el `meta` de datasets y corridas).
-- **Paquete inmutable por versión**, con `manifest.json` (versión, sha256 y tamaño por archivo, versión de cada contrato, versión de `red`). Todo lo que describe la red viaja en un solo corte: `LABEL_LINE_MAP`, recorridos y paradas, modelo ONNX, parámetros de ubicación del punto, calidad por línea. Los recorridos de dibujo, los del servicio de estado y los del modelo son los mismos archivos.
-- **El servidor es dueño de la versión activa:** `red/` publica y propone; el servidor activa cuando el caché y el servicio de estado lo cargaron y validaron. Volver atrás es activar la anterior. La app sigue la versión del lote y nunca mezcla archivos de dos versiones.
+- **Cada regla existe una sola vez, en `red/`**, importada por el servicio de identificación de recorrido y por la investigación (`prediccion colectivos` importa el paquete Python `red` por versión, tag de git, y la registra en el `meta` de datasets y corridas).
+- **Paquete inmutable por versión**, con `manifest.json` (versión, sha256 y tamaño por archivo, versión de cada contrato, versión de `red`). Todo lo que describe la red viaja en un solo corte: `LABEL_LINE_MAP`, recorridos y paradas, modelo ONNX, parámetros de ubicación del punto, calidad por línea. Los recorridos de dibujo, los del servicio de identificación de recorrido y los del modelo son los mismos archivos.
+- **El servidor es dueño de la versión activa:** `red/` publica y propone; el servidor activa cuando el caché y el servicio de identificación de recorrido lo cargaron y validaron. Volver atrás es activar la anterior. La app sigue la versión del lote y nunca mezcla archivos de dos versiones.
 - La CI verifica los límites: `dependency-cruiser` y chequeo de imports en Python; `knip` y `vulture` para código muerto; `CLAUDE.md` ≤ 8 KB.
 - `prediccion colectivos` queda como laboratorio de investigación: su salida es un checkpoint; no corre nada de producción.
 - Transición (roadmap): `proyectoconsola` congelado hasta el corte; los datos fuente se mudan a `red/datos/` en el corte (F1.2, F1.3), nunca antes.
@@ -26,7 +26,7 @@ Hoy las reglas de producción están repartidas entre dos proyectos: `proyectoco
 ## Alternativas descartadas
 
 - **Producción en `prediccion colectivos`:** hereda 1,9 GB de investigación, `legacy/` y código del A3, y no admite CI.
-- **Repo productor aparte (red separada de la app):** la cadena paquete → estado → app no se prueba entera en una CI y los contratos se publican entre repos.
+- **Repo productor aparte (red separada de la app):** la cadena paquete → recorrido → app no se prueba entera en una CI y los contratos se publican entre repos.
 
 ## Consecuencias
 

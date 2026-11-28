@@ -5,8 +5,8 @@ App de predicción de colectivos de Buenos Aires (PWA instalable en iOS, TWA en 
 ## Reglas que no se negocian
 
 1. **La línea de un coche sale solo del sufijo del label**, vía `LABEL_LINE_MAP`. Nunca de `route_id`, `trip_id` ni `start_time`.
-2. **La app consume, `red/` produce.** Todo lo que calcula, decide una regla o es verdad de datos (sufijo → línea, recorridos, asignación, ramal, modelo) lo define `red/` y llega en el paquete publicado o en el `estado` del coche. `apps/`, `packages/` y `services/` no importan nada de `red/` (lo verifica la CI).
-3. **Cada regla existe una sola vez, en `red/`.** El servicio de estado y la investigación (`prediccion colectivos`) importan el mismo código. Sin copias.
+2. **La app consume, `red/` produce.** Todo lo que calcula, decide una regla o es verdad de datos (sufijo → línea, recorridos, asignación, ramal, modelo) lo define `red/` y llega en el paquete publicado o en el `recorrido` del coche. `apps/`, `packages/` y `services/` no importan nada de `red/` (lo verifica la CI).
+3. **Cada regla existe una sola vez, en `red/`.** El servicio de identificación de recorrido y la investigación (`prediccion colectivos`) importan el mismo código. Sin copias.
 4. **El producto solo habla con el caché.** Nunca con la API CABA ni con CuandoSubo. Las credenciales de CABA viven solo en `services/cache` y `services/lab-api`; nada fuera de `services/` lee variables de entorno de credenciales.
 5. **El producto nunca tiene código ni pantallas del laboratorio:** `apps/web` fuera de `lab/` no importa `lab/`.
 6. **`packages/core` no toca interfaz ni red:** sin DOM, React, `fetch` ni `http`.
@@ -28,9 +28,9 @@ App de predicción de colectivos de Buenos Aires (PWA instalable en iOS, TWA en 
 ## Índice
 
 - `docs/ROADMAP.md`: documento rector (objetivo, qué vive dónde, contratos, fases, tabla de estado). Su sección "Transición" dice cómo conviven `bondi`, `proyectoconsola` y `prediccion colectivos` hasta el corte.
-- `docs/adr/`: 0001-frontend, 0002-servidor, 0003-limites-y-paquete, 0004-android, 0005-mapa-base, 0006-estado-del-coche, 0007-geocodificador, 0008-producto-y-laboratorio.
+- `docs/adr/`: 0001-frontend, 0002-servidor, 0003-limites-y-paquete, 0004-android, 0005-mapa-base, 0006-identificacion-de-recorrido, 0007-geocodificador, 0008-producto-y-laboratorio.
 - `docs/specs/`: comportamiento de cada módulo de la app (lo llena F0.3).
-- `docs/contratos/`: paquete de datos, lote del caché, estado del coche, inferencia.
+- `docs/contratos/`: paquete de datos, lote del caché, recorrido del coche, inferencia.
 - `docs/porte.md`: inventario de lo que se porta desde `proyectoconsola` y `prediccion colectivos`.
 - Cada carpeta de código tiene un `README.md` con qué va, qué tarea la llena y qué límites le aplican.
 
@@ -45,7 +45,7 @@ services/cache          único consumidor de la API CABA; dueño de la versión 
 services/lab-api        vuelta directa a CABA, solo laboratorio
 red/datos               LABEL_LINE_MAP, recorridos, paradas
 red/python/red          paquete Python: asignación, sentido, entradas del modelo
-red/estado              servicio de estado (contenedor)
+red/recorrido              servicio de identificación de recorrido (contenedor)
 red/paquete             export ONNX, armado, validación y publicación del paquete
 ```
 

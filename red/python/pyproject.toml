@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "Reglas y referencia de inferencia de la red de bondi (asignación, sentido, recorridos, entradas del modelo)"
 requires-python = ">=3.13,<3.14"
 # Dependencias de ejecución. Todo import de `red` que no sea librería estándar ni `red` mismo
-# tiene que figurar acá o en un extra (lo verifica tools/chequeo_imports.py). Base: solo numpy (el servicio de estado
-# instala `red` sin extras).
+# tiene que figurar acá o en un extra (lo verifica tools/chequeo_imports.py). Base: solo numpy
+# (el servicio de identificación de recorrido instala `red` sin extras).
 dependencies = ["numpy>=2.3"]
 
 [project.optional-dependencies]

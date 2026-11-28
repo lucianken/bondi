@@ -16,7 +16,7 @@ Base `https://<dominio>/v1/` (solo lectura, GET y HEAD).
 |---|---|---|
 | `linea/<N>.json` | lote de una línea (abajo) | producto y laboratorio |
 | `flota.json` | lote de toda la flota, columnar y solo marcadores | producto (arranque, coches de líneas no abiertas) y consola |
-| `lab/linea/<N>.json` | igual que `linea/<N>.json` más `estado.diag` | solo laboratorio (Cloudflare Access; sin caché público) **[propuesta]** |
+| `lab/linea/<N>.json` | igual que `linea/<N>.json` más `recorrido.diag` | solo laboratorio (Cloudflare Access; sin caché público) **[propuesta]** |
 | `health` | `{ ok, ultimoLote, edadS, fase, coches, errores }` | monitoreo (F2.4) |
 
 `Cache-Control` de las posiciones: `public, max-age=0, s-maxage=5`, sin `stale-while-revalidate` (en 2026-11-14 la revalidación del CDN reiniciaba el reloj con el mismo dato). Cloudflare sirve el último documento bueno si el origen falla (`stale-if-error`). La app **no cachea** posiciones (ni service worker ni `localStorage`).
@@ -35,7 +35,7 @@ Base `https://<dominio>/v1/` (solo lectura, GET y HEAD).
 |---|---|---|---|---|
 | `v` | entero | — | no | Versión de este contrato (`1`). **[propuesta]** Va en el documento para que la app decida sin mirar el paquete. |
 | `line` | string | — | no | Línea (`"39"`), resuelta por el sufijo del label con el `LABEL_LINE_MAP` del `paquete`. |
-| `paquete` | string | — | no | Paquete con el que se identificó y se calculó el `estado` de este lote (`paquete.md`). |
+| `paquete` | string | — | no | Paquete con el que se identificó y se calculó el `recorrido` de este lote (`paquete.md`). |
 | `lote` | entero | — | no | Número de lote del caché (crece de a uno; se reinicia con el estado en disco perdido). Identifica el lote: dos respuestas con el mismo `lote` son el mismo dato. |
 | `proximoLote` | entero | epoch segundos | sí (`null`) | Hora estimada en que el próximo lote ya va a estar publicado (la hora de publicación esperada más 5 s de la consulta y la latencia típica de descarga; redondeada hacia arriba). `null` si no hay estimación. |
 | `serverTime` | entero | epoch segundos | no | Hora del servidor al armar la respuesta. Es la referencia de "ahora" de la app (ella suma el tiempo local desde el último pedido). |
@@ -56,7 +56,7 @@ Los tiempos van **siempre en segundos** (epoch). La app aceptaba segundos o mili
 | `ts` | entero | epoch segundos | sí | Sello del último ping (el `timestamp` de la API CABA: es el sello del lote, no la hora GPS; ver `modelo.md`). Sin `ts`, el coche no se predice. |
 | `speedKmh` | entero | km/h | sí | Velocidad del último ping (`round(speed·3,6)`; la API manda m/s). |
 | `agency` | string | — | sí | Nombre de la agencia (solo si es un string). |
-| `estado` | objeto | — | sí | Estado del coche (`estado.md`). Ausente = sin `estado`: el coche se dibuja y no se predice. |
+| `recorrido` | objeto | — | sí | Recorrido del coche (`recorrido.md`). Ausente = sin `recorrido`: el coche se dibuja y no se predice. |
 | `rumbo` | entero | grados, `[0, 360)`, 0 = norte, horario | sí | **[propuesta]** Rumbo del coche para la flechita. Ausente = sin flecha. |
 | `velObs` | número | m/s, `[0, 15]`, 1 decimal | sí | **[propuesta]** Velocidad observada sobre el recorrido. Ausente = no hay. |
 
@@ -71,10 +71,10 @@ Todo campo ausente se omite (no `null`). La app ignora los campos que no conoce 
 
 ### `velObs` — propuesta concreta
 
-- Una por coche, en m/s, **sobre el recorrido del candidato de mayor `p`** del `estado` (empate: el primero de `candidatos`, que va ordenado por `p` descendente y `shape_id` ascendente).
+- Una por coche, en m/s, **sobre el recorrido del candidato de mayor `p`** del `recorrido` (empate: el primero de `candidatos`, que va ordenado por `p` descendente y `shape_id` ascendente).
 - Cálculo: entre los dos últimos pings del coche proyectados sobre ese recorrido, `max(0, Δd / Δt)`, acotado a 15 m/s; solo si los dos pings están a ≤ 180 s entre sí y ambos proyectan a ≤ `tol_m` del recorrido. Si no, se omite.
-- Solo con candidato de sentido conocido (`adelante`). Con candidatos `sin_confirmar` o sin `estado`, se omite.
-- Justificación de una sola: la banda de avance (`avance-rumbo.md`) la usa solo mientras no hay predicción vigente (con ETA, `v = rem_m / eta_model_s`); además solo se dibuja para coches con sentido conocido. Los candidatos de un coche son recorridos que comparten calle en su posición actual, así que sus velocidades observadas casi no difieren; una por candidato multiplicaría el campo por `n` (hasta 6 en las líneas con ramales) para un valor de reserva. Si una función necesitara una por candidato, sería un campo nuevo en el `estado` (versión nueva del contrato).
+- Solo con candidato de sentido conocido (`adelante`). Con candidatos `sin_confirmar` o sin `recorrido`, se omite.
+- Justificación de una sola: la banda de avance (`avance-rumbo.md`) la usa solo mientras no hay predicción vigente (con ETA, `v = rem_m / eta_model_s`); además solo se dibuja para coches con sentido conocido. Los candidatos de un coche son recorridos que comparten calle en su posición actual, así que sus velocidades observadas casi no difieren; una por candidato multiplicaría el campo por `n` (hasta 6 en las líneas con ramales) para un valor de reserva. Si una función necesitara una por candidato, sería un campo nuevo en el `recorrido` (versión nueva del contrato).
 - Sin `velObs`, la app usa `speedKmh` (de la API), como hoy.
 
 ### Coche de adelante — propuesta concreta
@@ -96,21 +96,21 @@ Columnar, para que pese poco (hoy ≈ 600 KB sin comprimir con todas las columna
 
 - `rows` sigue el orden de `cols`; `agency` es el índice en `agencies` (`-1` si no hay); `line` es el string de la línea, o `null` si el sufijo no resuelve a ninguna.
 - Tipos, unidades y opcionalidad: los de "Coche". Una celda ausente es `null`.
-- **[propuesta]** `flota.json` no trae `estado`, `rumbo` ni `velObs`: sirve para dibujar marcadores y para la consola. La predicción siempre sale de `linea/<N>.json`. Motivo: con `estado` en los ≈ 9.000 coches el documento crece del orden del megabyte y lo bajaría todo el que abre el inicio; la app lo usa solo para marcadores. El laboratorio ve el `estado` de la línea abierta por `lab/linea/<N>.json`.
+- **[propuesta]** `flota.json` no trae `recorrido`, `rumbo` ni `velObs`: sirve para dibujar marcadores y para la consola. La predicción siempre sale de `linea/<N>.json`. Motivo: con `recorrido` en los ≈ 9.000 coches el documento crece del orden del megabyte y lo bajaría todo el que abre el inicio; la app lo usa solo para marcadores. El laboratorio ve el `recorrido` de la línea abierta por `lab/linea/<N>.json`.
 - Las columnas internas de la API CABA que hoy trae (`routeId`, `tripId`, `csDestino`, `csRamal`, …) salen del contrato de producto: no se usan (la línea sale solo del sufijo; lo de CuandoSubo está afuera).
 
 ## Cadencia
 
-- El caché hace una consulta a la API CABA por lote (≈ 60 s). Con lote nuevo recalcula identificación y `estado` y publica; sin lote nuevo no cambia nada.
+- El caché hace una consulta a la API CABA por lote (≈ 60 s). Con lote nuevo recalcula identificación y `recorrido` y publica; sin lote nuevo no cambia nada.
 - La app pide de nuevo en `proximoLote` + 2–5 s al azar, nunca antes de 20 s ni después de 90 s desde el inicio del pedido anterior. Si la respuesta repite el `lote`, reintenta a los 10 s, hasta 2 veces seguidas. Sin `proximoLote`, cada 30 s. Pestaña oculta: no pide. (Detalle y tests: `docs/specs/servicio-historial.md`.)
-- El caché publica a más tardar `T_detección + tiempo máximo del servicio de estado` (`estado.md`): la espera por el `estado` no puede retrasar un lote más que eso.
+- El caché publica a más tardar `T_detección + tiempo máximo del servicio de identificación de recorrido` (`recorrido.md`): la espera por el `recorrido` no puede retrasar un lote más que eso.
 
 ## Qué hace la app ante un `paquete` distinto del suyo
 
 1. Mientras tanto muestra las **posiciones sin ETA** del lote (los marcadores se dibujan; ningún coche se predice).
 2. Baja el paquete que dice el lote, entero (`manifest.json`, verificación de `sha256` y `bytes`, y los archivos que necesita), **antes de volver a predecir**. Nunca mezcla archivos de dos versiones: el paquete anterior se descarta de una vez cuando el nuevo está completo y verificado.
-3. Si la descarga falla o el paquete trae un contrato que la app no sabe leer (N+1; `paquete.md`), sigue con posiciones sin ETA y reintenta con espera creciente; no vuelve al paquete anterior para predecir, porque los `shape_id` del `estado` son los del paquete nuevo.
-4. Un lote cuyo `paquete` es el que la app tiene se usa con normalidad. Un `estado` de un lote con `paquete` distinto del cargado **no se usa nunca**.
+3. Si la descarga falla o el paquete trae un contrato que la app no sabe leer (N+1; `paquete.md`), sigue con posiciones sin ETA y reintenta con espera creciente; no vuelve al paquete anterior para predecir, porque los `shape_id` del `recorrido` son los del paquete nuevo.
+4. Un lote cuyo `paquete` es el que la app tiene se usa con normalidad. Un `recorrido` de un lote con `paquete` distinto del cargado **no se usa nunca**.
 
 ## Frescura, errores y caída
 
@@ -126,7 +126,7 @@ Columnar, para que pese poco (hoy ≈ 600 KB sin comprimir con todas las columna
 | otro, o forma inválida, o `v` mayor que la suya | — | trata como caída: último dato atenuado; si es `v` mayor, además no aplica el documento y pide actualizar la app |
 
 - **Caché caído:** el último documento bueno que sirva Cloudflare (`stale-if-error`) llega con `stale: true` o con `snapshotTs` viejo; la app aplica la regla de dato viejo.
-- **Sin `estado` en el lote** (el servicio de estado no respondió a tiempo, `estado.md`): coches en el mapa, sin predicción, sin aviso de error en la app; el caché alerta (F2.4).
+- **Sin `recorrido` en el lote** (el servicio de identificación de recorrido no respondió a tiempo, `recorrido.md`): coches en el mapa, sin predicción, sin aviso de error en la app; el caché alerta (F2.4).
 - **Laboratorio:** si el caché falla, tarda o está viejo, vuelve a la API del laboratorio (`services/lab-api`); el producto nunca.
 
 ## Versiones
