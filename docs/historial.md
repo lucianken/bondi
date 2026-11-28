@@ -75,3 +75,100 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 ## Tests (`tests.md`)
 
 - La paridad muestreada y el E2E en paralelo con un servidor por worker se hicieron para bajar el ciclo a ~40 s (desktop 136 tests, mobile 14). Fixture de paridad: 7.502 casos sobre las 48 líneas de v3 (20.105 casos en la corrida completa).
+
+## Mediciones de CPU, estado y ETA (2026-11-27/28) (`specs/red-estado.md`, "Mediciones"; ROADMAP, "Decisión abierta")
+
+**Resultado de la regla (aprobada antes de medir: ETA de todas las líneas ≤ 30 s de CPU por lote de 60 s, p95, un núcleo): no cabe; el ETA queda en el teléfono.** Peor ventana (día hábil, pico 8–9 h): V2 (sin coche de adelante) p95 37,9 s; V1 (con coche de adelante) p95 82,3 s (historial 20 min) y 96,5 s (60 min), medidos en esta PC, que es más rápida que un vCPU de VPS barato. Solo la corrida de la red (ONNX) de todas las filas ya ocupa ~28 s. En fin de semana V2 da 21,3 s, pero la regla toma el peor caso.
+
+**Máquina:** AMD Ryzen 7 5800X3D (8 núcleos, 16 hilos), 32 GB, Windows 10, Python 3.13, numpy 2.3.3, onnxruntime 1.26.0 (`intra_op` = `inter_op` = 1, secuencial, sin spinning). Código de referencia leído de `prediccion colectivos` sin modificarlo (`inference/path_reference.py`, `v2/geo_assign.py`). Paquete `path_v4_l1_s1_r20261126` (129 líneas, 646 shapes). Los scripts de una sola vez quedaron en la carpeta temporal de la sesión, fuera de los repos. No se midió con `red` ni dentro de un contenedor, porque todavía no existen.
+
+**Método.**
+- Lotes de 1 por minuto armados con las grabaciones de la NUC (`Z:\grabaciones`) del 2026-09-15 (martes) y del 2026-09-19 (sábado). Ventanas de 8:00, 14:00 y 17:30; 60 lotes por ventana, más 5 de calentamiento que se descartan. Línea del coche: solo por sufijo del label, con `LABEL_LINE_MAP.json` de `prediccion colectivos` y `on_date` = fecha del archivo. Entra al lote el coche cuyo último ping tiene ≤ 600 s. Historial: pings de los últimos 20 o 60 min. El pedido se arma con la forma de `contratos/estado.md`.
+- **M1:** parseo del JSON; por coche, `compatible_shapes`, `direction_from_geometry` y `_sense` (`trailing_run`) sobre cada compatible, como en `predict_from_raw`; candidatos con `p` = 1/n; rumbo y velocidad observada; serialización. Se mide la CPU de proceso (`process_time`) por lote.
+- **M2:** por coche con `estado`, cada candidato y cada parada con `stops_m` ≥ `d_m` + 100 m, en bloques de 16 paradas. Se corta cuando el bloque pasa 2.400 s. Se usan `build_segments`, `state_vector` y `run_network` de la referencia, con filas agrupadas por línea y ordenadas por cantidad de tramos (B = 256).
+  - V1: `tlb`/`lbf` con el historial de los otros coches de la línea en el lote. `last_bus` se reimplementó proyectando cada coche una sola vez por shape y por lote: 0 diferencias contra `PR.last_bus` en 2.553 filas. La original cuesta ~38 ms por fila, ~10.000 s por lote, y no es viable tal cual.
+  - V2: mismas filas, con `tlb` = 3600 y `lbf` = 0.
+- **Contención:** la corrida completa se hizo con 6 procesos en paralelo, y otra sesión usaba la PC al mismo tiempo; eso infló la CPU de 1,3 a 1,6 veces. Por eso las tablas usan el **costo unitario en solitario**, medido sobre 12 lotes (M1) y 4 lotes (M2) del 2026-09-15 a las 8:00 corridos solos, aplicado a los coches y filas reales de cada lote:
+  - M1: 1,64 ms por coche.
+  - V1: 297 µs por fila (20 min) y 348 µs (60 min).
+  - V2: 136 µs por fila, de los que 103 µs son del ONNX.
+  - Los números crudos con contención están en los `.jsonl` de la corrida y son cota superior.
+- **Bloque B del ONNX** (1 lote, en solitario): B = 64 → 27,1 s; 256 → 27,8 s; 1.024 → 29,9 s. Se usó 256; la diferencia es chica.
+
+**M1. Servicio de estado, toda la flota** (CPU s por lote, p50 / p95 / máx; reloj ≈ CPU)
+
+| Día, ventana | Coches (p50) | Hist. 20 min | Hist. 60 min | Pedido JSON (gzip) 20 / 60 min | Respuesta |
+|---|---|---|---|---|---|
+| Hábil 8–9 | 6.992 | 11,4 / 11,6 / 11,6 | 11,6 / 11,7 / 11,7 | 5,8 (1,3) / 15,1 (3,6) MB | 1,5 MB (0,19 gz) |
+| Hábil 14–15 | 6.422 | 10,5 / 10,6 / 10,6 | 10,6 / 10,7 / 10,7 | 5,5 (1,2) / 14,2 (3,4) MB | 1,35 MB |
+| Hábil 17:30–18:30 | 6.788 | 11,1 / 11,1 / 11,1 | 11,2 / 11,3 / 11,3 | 6,0 (1,4) / 15,8 (3,8) MB | 1,5 MB |
+| Sábado 8–9 | 3.672 | 6,0 / 6,2 / 6,2 | 6,1 / 6,3 / 6,3 | 3,1 (0,7) / 7,9 (1,9) MB | 0,8 MB |
+| Sábado 14–15 | 3.860 | 6,3 / 6,4 / 6,4 | 6,4 / 6,5 / 6,5 | 3,3 / 8,8 MB | 0,8 MB |
+| Sábado 17:30–18:30 | 3.742 | 6,1 / 6,2 / 6,2 | 6,2 / 6,3 / 6,3 | 3,0 / 8,0 MB | 0,8 MB |
+
+- El 99 % del tiempo es el cálculo; parseo y serialización suman < 0,1 s.
+- Historial de 60 min: +1–2 % de CPU, porque la regla de sentido usa 15 min.
+- Fracción de un núcleo en el pico hábil: 0,19 (esta PC).
+- **El reloj del lote (11,6 s) ya pasa el tope propuesto de 10 s de `estado.md` en esta PC.** En un VPS haría falta repartir por línea entre núcleos u optimizar la proyección; la vectorizada que usa `last_bus` acá fue unas 20 veces más rápida.
+- Memoria, aproximada (pico del proceso menos el proceso base con el día cargado): paquete +40 MB; servicio con historial de 20 min ~160 MB y de 60 min ~300 MB; con la sesión ONNX (+8 MB) y las filas del ETA, ~300 MB y ~460 MB.
+
+**M2. ETA a cada parada adelante, las 129 líneas** (CPU s por lote, p50 / p95 / máx; 20 lotes por ventana, uno cada 3)
+
+| Día, ventana | Filas p95 | V1, 20 min | V1, 60 min | V2 | Estado + V2 (p95) | \|V1−V2\| p50 / p95 |
+|---|---|---|---|---|---|---|
+| Hábil 8–9 | 277.358 | 80,9 / 82,3 / 82,4 | 94,9 / 96,5 / 96,6 | 37,3 / 37,9 / 38,0 | 49,4 | 1,8 / 8,0 s |
+| Hábil 14–15 | 245.029 | 71,2 / 72,7 / 72,8 | 83,5 / 85,3 / 85,4 | 32,8 / 33,5 / 33,5 | 44,1 | 2,9 / 9,4 s |
+| Hábil 17:30 | 256.515 | 75,0 / 76,1 / 76,2 | 88,0 / 89,3 / 89,3 | 34,6 / 35,1 / 35,1 | 46,1 | 2,7 / 14,1 s |
+| Sábado 8–9 | 155.878 | 45,0 / 46,2 / 46,5 | 52,7 / 54,2 / 54,5 | 20,7 / 21,3 / 21,4 | 27,5 | 2,6 / 10,8 s |
+| Sábado 14–15 | 151.901 | 44,3 / 45,1 / 45,1 | 51,9 / 52,9 / 52,9 | 20,4 / 20,8 / 20,8 | 27,1 | 3,0 / 14,7 s |
+| Sábado 17:30 | 144.676 | 42,1 / 42,9 / 43,0 | 49,3 / 50,3 / 50,5 | 19,4 / 19,8 / 19,8 | 25,9 | 3,4 / 15,2 s |
+
+- Filas por coche: ~40. Tramos por fila: ~30.
+- El 15–20 % de las filas cae después del horizonte, porque se evalúan bloques enteros de 16 paradas. Aun sin esas filas, el ONNX del pico hábil queda en ~23 s.
+- Reparto de V1 en el pico hábil: `last_bus` 42 s, tramos y estado 8,5 s, ONNX 28 s.
+- En el 2–4 % de los candidatos el ETA baja más de 1 s entre una parada y la siguiente (no es monótono).
+
+**Por cantidad de líneas** (las de más coches en la ventana; CPU s por lote en el p95, esta PC)
+
+| Día, ventana | Líneas | Coches | V1, 20 min | V1, 60 min | V2 |
+|---|---|---|---|---|---|
+| Hábil 8–9 | 1 (la 60) | 242 | 7,8 | 10,5 | 2,5 |
+| | 10 | 1.330 | 29,5 | 37,2 | 10,6 |
+| | 30 | 2.860 | 50,4 | 60,9 | 20,4 |
+| | 60 | 4.583 | 66,8 | 79,5 | 28,8 |
+| | 129 | 6.995 | 82,3 | 96,5 | 37,9 |
+| Sábado 8–9 | 10 | 755 | 18,5 | 23,5 | 7,2 |
+| | 30 | 1.595 | 28,8 | 35,0 | 12,0 |
+| | 60 | 2.508 | 37,8 | 44,9 | 16,5 |
+
+- La línea grande (la de más coches en el pico) es la 60, con 242 coches.
+- Por línea, en el pico hábil: coches p50 48 y p95 114; V2 p50 0,22 s y p95 1,04 s; V1 (20 min) p50 0,43 s y p95 2,8 s.
+- El costo se reparte por línea según el tiempo de reloj de cada línea dentro del lote.
+
+**Líneas que se miran a la vez (estimación, no dato).**
+- Supuesto: en el pico, el 10 % de los usuarios tiene la app abierta en el mismo minuto, con una línea cada uno. La popularidad de cada línea va entre proporcional a sus coches y Zipf.
+- 100 usuarios → ~10 a la vez → 8–10 líneas distintas.
+- 3.000 usuarios → ~300 a la vez → 80–110 líneas, casi todas.
+
+**Factor de corrección a un vCPU de VPS barato: ×2 (rango ×1,6–×2,5), estimación.**
+- Referencia reproducible en esta PC, un hilo: matmul de 1.024×1.024 en float64 ×10 en 0,39 s (55 GFLOPS); bucle Python de 5 M iteraciones en 0,36 s; operación elemento a elemento sobre 2 M ×20 en 0,34 s.
+- El factor sale del rendimiento por núcleo publicado de un Zen 3 a 4,5 GHz frente a los Xeon E5 v3/v4 o EPYC compartidos de los VPS baratos.
+- Hay que reemplazarlo corriendo el mismo benchmark en el servidor elegido.
+- Con ×2, en el pico hábil:
+  - estado ~23 s por lote (0,4 vCPU);
+  - ETA de todas las líneas: V2 ~76 s, V1 ~165–193 s;
+  - ETA de 10 líneas: V2 ~21 s, V1 ~59 s.
+
+**Servidor (F2.2), con el ETA en el teléfono.**
+- RackNerd 2,5 GB / 2 vCPU alcanza para ≤ 100 usuarios: el estado usa ~0,4 vCPU (0,8 con margen ×2) y ≤ 0,5 GB.
+- El costo del estado no crece con los usuarios. Con 3.000, la CPU del estado es la misma y lo que crece es servir los archivos del caché, que no se midió.
+- Lo que sí falta resolver es el tope de respuesta: un solo proceso tarda ~23 s por lote en un vCPU. Hay que paralelizar por línea en los 2 vCPU u optimizar la proyección para quedar cerca de 10 s.
+
+**Si el ETA fuera al servidor** (descartado por la regla):
+- ≤ 100 usuarios (~10 líneas) en 2 vCPU: V2 cabe (~44 de 120 vCPU-s por lote, contando el estado); V1 queda justo (~82 de 120, sin margen ×2).
+- 3.000 usuarios (~100 líneas) en 4 vCPU: V2 ~100 de 240 vCPU-s; V1 ~190 de 240, así que haría falta más que el plan de 4 vCPU.
+
+**No medido:**
+- Dentro del contenedor con límite de 1 vCPU, el tamaño de la imagen, el arranque y el pedido HTTP de extremo a extremo: el servicio `red/estado/` todavía no existe.
+- La CPU y la memoria del caché, y el ancho de banda con 3.000 usuarios.
+- El vCPU real de RackNerd: el factor es una estimación.
