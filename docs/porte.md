@@ -10,14 +10,14 @@
 |---|---|
 | `packages/core` | ETA en el teléfono, punto del usuario, agrupado, textos, motor de destino, pasos, rumbo, avance (TS, sin DOM ni red) |
 | `packages/identificacion` | aplica `LABEL_LINE_MAP` a cada coche (lo usan el caché y la API del laboratorio) |
-| `packages/contratos` | tipos y validadores de los contratos (paquete, lote, estado del coche) |
+| `packages/contratos` | tipos y validadores de los contratos (paquete, lote, recorrido del coche) |
 | `apps/web` | la app del producto (los dos builds comparten esto) |
 | `apps/web/lab` | solo el build del laboratorio |
 | `services/cache` | caché de flota (único consumidor de la API CABA) |
 | `services/lab-api` | vuelta directa a la API CABA, solo laboratorio |
 | `red/datos` | datos fuente y sus scripts (`LABEL_LINE_MAP`, pendientes, recorridos, paradas, OSM). **Se mudan en el corte (F1.2, F1.3), nunca antes** (ver "Transición" del roadmap) |
 | `red/python` | paquete Python `red`: asignación, sentido, carga del map, entradas del modelo, referencia de inferencia |
-| `red/estado` | servicio de estado (contenedor) |
+| `red/recorrido` | servicio de identificación de recorrido (contenedor) |
 | `red/paquete` | export ONNX, fixture de paridad, armado, validación y publicación del paquete |
 | `docs/contratos` | contratos versionados |
 | `no portar` | no entra a `bondi`. En `proyectoconsola` y `flota-historial` se archivan con el repo (queda en git); en `prediccion colectivos` significa "se queda donde está" |
@@ -27,7 +27,7 @@
 
 **Reglas de lectura que valen para todo el inventario.**
 - Nada que dependa de CuandoSubo entra (`ROUTE_AGENCY_MAP*`, `csDestino`, `csRamal`, `ramal_cuandosubo.json`, `build_route_map.js`, `build_ramal_cuandosubo.js`).
-- La asignación del coche no se porta a TS: la hace el servicio de estado con el Python original (`geo_assign.py`, `trailing_run`). Del código JS de asignación solo sobrevive lo que sirve al punto del usuario.
+- La asignación del coche no se porta a TS: la hace el servicio de identificación de recorrido con el Python original (`geo_assign.py`, `trailing_run`). Del código JS de asignación solo sobrevive lo que sirve al punto del usuario.
 - Los tests que son contrato de comportamiento viajan con su código; los que prueban la implementación vieja (`vercel_bundle`, CuandoSubo) no.
 - Las rutas de origen de las tablas son relativas a la raíz de cada repo.
 
@@ -70,7 +70,7 @@ Nota: `data/backup_line_shapes_2026-11-26/` existe en la carpeta pero no está v
 | `pending_label_work.json` | sufijos sin resolver (`scope`, candidatas) | `red/datos` | mover tal cual, en el corte | F1.2 | |
 | `PENDING_LABEL_WORK.md` | vista generada de lo pendiente | `red/datos` | mover tal cual (se regenera con `promote_pending.js --render-only`) | F1.2 | |
 | `data/CHANGELOG_RECORRIDOS.md` | historial de actualizaciones de recorridos y paradas | `red/datos` | mover tal cual, en el corte | F1.3 | |
-| `data/line_shapes/{N}.json` (129 archivos) | recorridos por línea: ramales, puntos, paradas, `officialRef`, `color` | `red/datos` | mover tal cual, en el corte | F1.3 | fuente única para el modelo, el servicio de estado y la app. ~16 MB. Hasta el corte, el armado del paquete de `bondi` lee de acá |
+| `data/line_shapes/{N}.json` (129 archivos) | recorridos por línea: ramales, puntos, paradas, `officialRef`, `color` | `red/datos` | mover tal cual, en el corte | F1.3 | fuente única para el modelo, el servicio de identificación de recorrido y la app. ~16 MB. Hasta el corte, el armado del paquete de `bondi` lee de acá |
 | `data/line_shapes/index.json` | índice `{lines:{N:{ramales, shortNames}}}` | `red/datos` | mover tal cual | F1.3 | derivado: lo regenera `build_line_shapes_index.js`; se versiona solo si el armado lo necesita como fuente |
 | `data/osm/official_ref_2026-11-24.json` | volcado de relaciones OSM `route=bus` (tags) | `red/datos` | mover tal cual | F1.3 | superado por el del 2026-11-26; se conserva por el changelog |
 | `data/osm/official_ref_2026-11-26.json` | ídem, el vigente (default de `build_official_ref.js`) | `red/datos` | mover tal cual | F1.3 | |
@@ -95,10 +95,10 @@ Nota: `data/backup_line_shapes_2026-11-26/` existe en la carpeta pero no está v
 | `public/index.html` | HTML de la SPA | `apps/web` | reescribir | F3.1, F3.4 | |
 | `public/styles.css` | estilos | `apps/web` | reescribir (Tailwind y sistema de diseño) | F3.3 | |
 | `public/app.js` | SPA: router, home, línea, mapa, hoja, lista, destino, avance, "Pasó", reportes (1402 líneas) | `apps/web` | reescribir contra las specs de F0.3 | F3.4-F3.6 | lo que haga con `csDestino`, `csRamal`, `ramalMap`, `ramalCsNow`, `track`, el fallback a `/api/*` y la asignación no se reescribe. El panel por coche y el "Pasó" completo van al laboratorio |
-| `public/consola.js` | modo consola: tabla de flota, filtros, descarga JSON, panel de predicción (509 líneas) | `apps/web/lab` | reescribir | F3.8 | pide al caché y a `lab-api`; panel de diagnóstico con candidatos del `estado` |
+| `public/consola.js` | modo consola: tabla de flota, filtros, descarga JSON, panel de predicción (509 líneas) | `apps/web/lab` | reescribir | F3.8 | pide al caché y a `lab-api`; panel de diagnóstico con candidatos del `recorrido` |
 | `public/ubicacion.js` | filtro de ubicación de la consola (bbox del grabador, límite de CABA) | `apps/web/lab` | portar a TS (puro) | F3.8 | el test es `ubicacion.test.js` |
 | `public/config/caba_limite.json` | polígono del límite de CABA | `apps/web/lab` | mover tal cual | F3.8 | solo lo usa la consola |
-| `public/avance.js` | banda de avance del coche entre pings | `packages/core` | portar a TS | F3.2 | `shape` con `{n, lat, lon, cum}`; la posición del coche sobre el recorrido sale de `estado.candidatos[].d_m` y no de `trackOnShape` |
+| `public/avance.js` | banda de avance del coche entre pings | `packages/core` | portar a TS | F3.2 | `shape` con `{n, lat, lon, cum}`; la posición del coche sobre el recorrido sale de `recorrido.candidatos[].d_m` y no de `trackOnShape` |
 | `public/rumbo.js` | rumbo derivado de las posiciones | `packages/core` | portar a TS | F3.2 | |
 | `public/pasos.js` | registro "Pasó" en `localStorage` (storage inyectado) | `packages/core` | portar a TS | F3.2, F5.4 | la lógica es una sola; el botón y el exportar JSON completos son del laboratorio, el "Pasó / No pasó" simple va dentro de "Reportar" |
 | `public/servicio.js` | cliente del caché: cadencia, reintentos, antigüedad, normalización del lote | `packages/core` | portar a TS | F3.2, F2.1 | el lote nuevo (contrato 2) lo valida `packages/contratos`. La vuelta (`fallback()` a `/api/vehicles`) queda detrás de una opción que solo activa el laboratorio. Sin base configurada ya no existe el modo apagado en el producto: el producto solo habla con el caché |
@@ -111,7 +111,7 @@ Nota: `data/backup_line_shapes_2026-11-26/` existe en la carpeta pero no está v
 | Archivo | Qué es | Destino | Cómo | Tarea | Notas |
 |---|---|---|---|---|---|
 | `public/prediccion/core.js` | geometría, normalizaciones, asignación, ETA, textos (645 líneas) | `packages/core` | **partir** (ver 1.7) | F3.2 | la parte del punto del usuario y del ETA se porta a TS; la asignación del coche y lo de CuandoSubo no |
-| `public/prediccion/prediccion.js` | `window.Prediccion`: config, manifest, carga diferida de ONNX, historial cliente, `predict`, `track` | `packages/core` | **partir** | F3.2, F4.3 | portar: `lineStatus`, `overview`, `prepare`/`loadLineBundle`, `snap`, `predict` (consumiendo `estado`), `shapeLabel`, `dependsOnText`, `versionInfo`. A `apps/web`: `loadOrt`/`loadSession` (hoy `<script>` con SRI desde jsdelivr; F4.3 lo sirve del dominio propio). No portar: `loadRamalCs`/`ramalCsNow`, `cacheLoad`/`cacheSave`/`record`/`forget` (historial en `localStorage` `bondi.hist.v1.*`, el lote ya trae 20 min) y `track` |
+| `public/prediccion/prediccion.js` | `window.Prediccion`: config, manifest, carga diferida de ONNX, historial cliente, `predict`, `track` | `packages/core` | **partir** | F3.2, F4.3 | portar: `lineStatus`, `overview`, `prepare`/`loadLineBundle`, `snap`, `predict` (consumiendo `recorrido`), `shapeLabel`, `dependsOnText`, `versionInfo`. A `apps/web`: `loadOrt`/`loadSession` (hoy `<script>` con SRI desde jsdelivr; F4.3 lo sirve del dominio propio). No portar: `loadRamalCs`/`ramalCsNow`, `cacheLoad`/`cacheSave`/`record`/`forget` (historial en `localStorage` `bondi.hist.v1.*`, el lote ya trae 20 min) y `track` |
 | `public/config/prediccion.json` | `activeModel`, `maxPingAgeS`, `enabledLines` con `quality`/`qualityNote` | `decidir con el usuario` | — | F1.1, F3.7 | la calidad por línea va al paquete (contrato 1), pero no está dicho dónde vive la fuente (P3) |
 | `public/config/servicio.json` | URL base del caché | `no portar` | — | F3.7 | lo reemplaza la config remota única |
 | `public/config/ramal_cuandosubo.json` | tabla ramal CuandoSubo → shapes | `no portar` | — | F1.4 | CuandoSubo |
@@ -168,11 +168,11 @@ Los tests de comportamiento viajan con su código. Los que dependen de la API vi
 | `test/backend/avance.test.js` | banda de avance | `packages/core` | portar a TS | F3.2 | |
 | `test/backend/rumbo.test.js` | rumbo | `packages/core` | portar a TS | F3.2 | |
 | `test/backend/pasos.test.js` | registro "Pasó" | `packages/core` | portar a TS | F3.2 | |
-| `test/backend/servicio.test.js` | cliente del servicio de historial | `packages/core` | portar a TS | F3.2 | agregar casos del lote nuevo (`paquete`, `estado`) |
+| `test/backend/servicio.test.js` | cliente del servicio de historial | `packages/core` | portar a TS | F3.2 | agregar casos del lote nuevo (`paquete`, `recorrido`) |
 | `test/backend/prediccion_texto.test.js` | `describeEta` ("ahora", "Viene", etc.) | `packages/core` | portar a TS | F3.2 | |
 | `test/backend/prediccion_fila.test.js` | `rowLabel` (chip, ramal, destino) | `packages/core` | portar a TS, sacando los casos de CuandoSubo (chip por `shortName`, `csDestino`) | F3.2 | conservar los de `official_ref` y destino OSM |
 | `test/backend/prediccion_calidad.test.js` | `lineQuality` y aviso de calidad | `packages/core` | portar a TS | F3.2 | |
-| `test/backend/prediccion_paridad.test.js` | paridad JS contra Python (7.502 casos + ajustes al recorrido) con `onnxruntime-web` | `packages/core` | portar a TS, contra el fixture que genera F1.6 y dado el `estado` | F3.2, F1.6 | el fixture no se versiona |
+| `test/backend/prediccion_paridad.test.js` | paridad JS contra Python (7.502 casos + ajustes al recorrido) con `onnxruntime-web` | `packages/core` | portar a TS, contra el fixture que genera F1.6 y dado el `recorrido` | F3.2, F1.6 | el fixture no se versiona |
 | `test/backend/tiempos_ping.test.js` | `ts_age_s`, `snapshotTs`, ETA con `CABA_TS_OFFSET_S`, `Cache-Control: no-store` | `packages/core` | **partir**: `ts_age`, descuento y offset a `core`; `snapshotTs` por coche y `no-store` de `/api/vehicles` a `lab-api` | F3.2, F2.3 | |
 | `test/backend/vehicles_identification.test.js` | cada línea devuelve exactamente los coches de su sufijo; 19/133/140/184 no se mezclan | `packages/identificacion` | reescribir contra la API de identificación | F2.1 | contrato de "línea solo por sufijo" |
 | `test/backend/vehicles_vigencias.test.js` | vigencias por fecha de Buenos Aires y bordes horarios | `packages/identificacion` | reescribir | F2.1 | el caso de `/api/lines` informando la fecha va al paquete |
@@ -212,16 +212,16 @@ Los tests de comportamiento viajan con su código. Los que dependen de la API vi
 
 ### 1.7 Partición de `public/prediccion/core.js` (645 líneas)
 
-Regla: lo que decide a qué recorrido y sentido va un coche se hace en el servicio de estado (Python); en el teléfono queda lo que depende del punto del usuario y del ETA, **dado el `estado`** (`candidatos: [{shape_id, p, sentido, d_m}]`).
+Regla: lo que decide a qué recorrido y sentido va un coche se hace en el servicio de identificación de recorrido (Python); en el teléfono queda lo que depende del punto del usuario y del ETA, **dado el `recorrido`** (`candidatos: [{shape_id, p, sentido, d_m}]`).
 
 | Bloque (líneas) | Destino | Cómo | Notas |
 |---|---|---|---|
 | Constantes: `CONTRACT_MAJOR_SUPPORTED`, `FALLBACK_TLB_S`, `PROJECT_TIE_M`, `FALLBACK_M`, `CABA_TS_OFFSET_S`, `LLEGANDO_UMBRAL_S` (14-29) | `packages/core` | portar a TS | `CABA_TS_OFFSET_S = 60` es provisorio (sin verdad de campo): pasa a parámetro del paquete o de la config remota |
-| `DIRECTION_RULE`, `ASSIGNMENT_KEYS` (26-30) | `packages/contratos` | portar el chequeo; el teléfono lee del manifest solo `tol_m`, `margin_m`, `stop_max_perp_m`, `stop_fallback_perp_m` | el resto de `manifest.assignment` es del servicio de estado |
+| `DIRECTION_RULE`, `ASSIGNMENT_KEYS` (26-30) | `packages/contratos` | portar el chequeo; el teléfono lee del manifest solo `tol_m`, `margin_m`, `stop_max_perp_m`, `stop_fallback_perp_m` | el resto de `manifest.assignment` es del servicio de identificación de recorrido |
 | `checkContract` (33) | `packages/contratos` | portar a TS | lo usan el teléfono y el validador de `red/paquete` |
 | `Shape` (49-128): proyección sobre el recorrido, `latlonAt`, empate `PROJECT_TIE_M` | `packages/core` | portar a TS | espejo de `path_reference.Shape` (paridad) |
 | `buildBundle` (132) | `packages/core` | portar a TS | construye shapes desde manifest + `lines/<N>.json` del paquete |
-| `angleDiffDeg` (129), `forwardFraction` (240), `directionFromGeometry` (266), `directionFromHistory` (291) | `no portar` | — | asignación del coche: la hace `red/estado` con `geo_assign.py` |
+| `angleDiffDeg` (129), `forwardFraction` (240), `directionFromGeometry` (266), `directionFromHistory` (291) | `no portar` | — | asignación del coche: la hace `red/recorrido` con `geo_assign.py` |
 | `compatibleShapes` (254) | `packages/core` | portar a TS, **solo para el punto del usuario** | el mismo criterio (T, M) que `geo_assign.compatible_shapes`: dos implementaciones de una regla, con test de paridad contra Python (excepción aceptada en "Qué queda en el teléfono") |
 | `userShapes` (318) | `packages/core` | portar a TS | parada: shapes que la tienen en su lista; punto: los compatibles |
 | `snapToRoute` (527) | `packages/core` | portar a TS | |
@@ -229,10 +229,10 @@ Regla: lo que decide a qué recorrido y sentido va un coche se hace en el servic
 | `createHolidayLoader` (165) | `packages/core` | portar a TS (fetch y storage inyectados) | respaldo en `localStorage` (F2.5) |
 | `clip`, `stateVector`, `lowerBound`, `stopFeatures`, `buildSegments` (182-239) | `packages/core` | portar a TS | entradas del ONNX; paridad con `path_reference` |
 | `lastBus` (341) | `packages/core` | portar a TS | coche de adelante, con los pings de los otros coches del lote |
-| `predictFromRaw` (396-479), parte de asignación: `pos`, `geo`, `own`, el ciclo por shape con `directionFromHistory`, `onlyShapes`, `csSense`, descartes `coche_fuera_del_recorrido`, `sentido_incoherente` | `no portar` | — | lo reemplaza `estado.candidatos` |
-| `predictFromRaw`, parte de ETA: `rem`/`ya_paso`/`llegando`, `lastBus`, `buildSegments`, `runNet`, descuento (`age + tsOffsetS`), `en_cabecera`, `eta_consumed`, grupo `seguro`/`puede_venir`/`provisional` | `packages/core` | reescribir como función que recibe `candidatos` del `estado` | el grupo sale de `p` y `sentido` en vez de salir de la asignación local |
+| `predictFromRaw` (396-479), parte de asignación: `pos`, `geo`, `own`, el ciclo por shape con `directionFromHistory`, `onlyShapes`, `csSense`, descartes `coche_fuera_del_recorrido`, `sentido_incoherente` | `no portar` | — | lo reemplaza `recorrido.candidatos` |
+| `predictFromRaw`, parte de ETA: `rem`/`ya_paso`/`llegando`, `lastBus`, `buildSegments`, `runNet`, descuento (`age + tsOffsetS`), `en_cabecera`, `eta_consumed`, grupo `seguro`/`puede_venir`/`provisional` | `packages/core` | reescribir como función que recibe `candidatos` del `recorrido` | el grupo sale de `p` y `sentido` en vez de salir de la asignación local |
 | `ramalCsShapes` (384), `csDestinoTexto` (589) | `no portar` | — | CuandoSubo |
-| `trackOnShape` (481) | `no portar` | — | el avance usa `estado.candidatos[].d_m` |
+| `trackOnShape` (481) | `no portar` | — | el avance usa `recorrido.candidatos[].d_m` |
 | `makeOrtRunner` (499) | `packages/core` | portar a TS | `ort` inyectado |
 | `describeEta` (540), `normFlechas` (560), `osmDestino` (566), `lineQuality` (639) | `packages/core` | portar a TS | |
 | `rowLabel` (611) | `packages/core` | portar a TS **sin** la rama de CuandoSubo | chip: `officialRef` del recorrido asignado si es seguro; si no, el número de la línea; destino: el de OSM |
@@ -271,8 +271,8 @@ Todo archivo que no aparece en esta sección **se queda** (grabadores, datasets,
 | `prediccion/models/geo.py` | `ShapeGeo` (recorrido con distancia acumulada), `ShapeGeoStore`, `geo_coords` | `red/paquete` | **partir**: `ShapeGeo` a `red` (lo usa el export); `ShapeGeoStore` y `geo_coords` (A3, `eta_dataset.py`) se quedan | F1.6 | el roadmap no lo nombra |
 | `prediccion/inference/path_onnx.py` | envoltorio exportable (`PathETAOnnx`), `export_onnx`, `run_onnx`, `segment_inputs_from_rows`, `input_names` | `red/paquete` | mover tal cual | F1.6 | el roadmap no lo nombra; el export no corre sin él |
 | `prediccion/scripts/export_path_onnx.py` | del checkpoint a `path_eta.onnx` + `manifest.json` + `lines/<N>.json`; `--reshape` | `red/paquete` | mover, con la ruta de recorridos como argumento obligatorio y sin `_git_head` fijo a `proyectoconsola` | F1.6, F1.8 | `--reshape` es la base de F1.8. `experiments/recorridos_nuevos_42/reexport.py` lo importa |
-| `prediccion/scripts/gen_path_parity_fixture.py` | fixture de paridad JS/Python | `red/paquete` | mover y reescribir: que genere casos dado el `estado` y se corra en CI sin versionar el JSON | F1.6, F3.2 | hoy escribe por defecto en `../proyectoconsola/test/fixtures/path_parity.json`. Usa `G.angle_diff_deg`, `G.shape_heading` y `G.direction_from_geometry` para armar casos |
-| `prediccion/INFERENCIA_PATH.md` | contrato de inferencia v2.3 (24 KB) | `docs/contratos` | mover y actualizar a la arquitectura nueva | F1.1, F1.4 | hoy describe la asignación en el cliente (§4); eso pasa a ser el contrato de estado (ADR 0006) |
+| `prediccion/scripts/gen_path_parity_fixture.py` | fixture de paridad JS/Python | `red/paquete` | mover y reescribir: que genere casos dado el `recorrido` y se corra en CI sin versionar el JSON | F1.6, F3.2 | hoy escribe por defecto en `../proyectoconsola/test/fixtures/path_parity.json`. Usa `G.angle_diff_deg`, `G.shape_heading` y `G.direction_from_geometry` para armar casos |
+| `prediccion/INFERENCIA_PATH.md` | contrato de inferencia v2.3 (24 KB) | `docs/contratos` | mover y actualizar a la arquitectura nueva | F1.1, F1.4 | hoy describe la asignación en el cliente (§4); eso pasa a ser el contrato de recorrido (ADR 0006) |
 | `prediccion/label_map/scan_suffix_changes.py` | scan de sufijos nuevos y desaparecidos en las grabaciones | `decidir con el usuario` | — | F1.2 | el roadmap lo manda a `red/datos`, pero depende de `Z:\grabaciones` (P6) |
 | `prediccion/label_map/apply_scan_results.py` | aplica el scan al map y al pending | `decidir con el usuario` | — | F1.2 | escribe en `../proyectoconsola` y lee `ROUTE_AGENCY_MAP` (P6) |
 | `LABEL_LINE_MAP.json` (raíz) | espejo del map | `no portar` | se **borra** en F1.2 | F1.2 | lo leen `grabador_cuandosubo/config.py` y unas 17 referencias a `DEFAULT_LABEL_MAP`: repuntar antes de borrar. En el árbol está modificado y sin commitear |
@@ -395,20 +395,20 @@ prediccion/label_map/*.py                        [decidir, P6]
 - **R6. Los tests de la referencia dependen de datos que `bondi` no tiene** (`data/ml/export/path_v2b_s0`, `data/ml/v2b/eval`, torch). `red/paquete` necesita un modelo sintético mínimo para que la CI pruebe export y referencia sin los 17 MB del export ni el dataset.
 - **R7. El espejo `LABEL_LINE_MAP.json`** lo leen el grabador de la NUC (`grabador_cuandosubo/config.py`, con `LABEL_LINE_MAP` por entorno) y unas 17 referencias (`DEFAULT_LABEL_MAP`, `build_dataset.py`, etc.). Borrarlo en F1.2 sin repuntar rompe la grabación (insumo de todo).
 - **R8. Árbol sin commitear en `prediccion colectivos`**: `ARQUITECTURA.md`, `CLAUDE.md`, `LABEL_LINE_MAP.json`, `prediccion/replay/core.py`, `prediccion/replay/run.py` modificados; `prediccion/replay/prior_ramal.py` y `prediccion/tests/test_prior_ramal.py` sin versionar (la versión commiteada de `replay/core.py` no importa `prior_ramal`, la del árbol sí); `data/ml/export/path_v4_l1_s1_shapes20261126/` sin versionar. `replay/core.py` y `replay/run.py` no están en la lista de la ventana pero son los que se tocan en F1.5 (P9): conviene commitear o descartar antes de empezar.
-- **R9. `gen_path_parity_fixture.py` genera con `predict_from_raw`, que asigna el coche.** En la arquitectura nueva el teléfono recibe el `estado`: el fixture tiene que partir de `candidatos` (shape, `p`, sentido, `d_m`) y verificar ajuste al recorrido y ETA por candidato. Es un cambio de forma, no solo de ubicación.
-- **R10. Contrato 2.3 vs. ADR 0006.** `INFERENCIA_PATH.md` §4 define la asignación del cliente; al mudarlo hay que separar el contrato del modelo (entradas del ONNX, `manifest`) del contrato de estado (`docs/contratos/estado.md`).
+- **R9. `gen_path_parity_fixture.py` genera con `predict_from_raw`, que asigna el coche.** En la arquitectura nueva el teléfono recibe el `recorrido`: el fixture tiene que partir de `candidatos` (shape, `p`, sentido, `d_m`) y verificar ajuste al recorrido y ETA por candidato. Es un cambio de forma, no solo de ubicación.
+- **R10. Contrato 2.3 vs. ADR 0006.** `INFERENCIA_PATH.md` §4 define la asignación del cliente; al mudarlo hay que separar el contrato del modelo (entradas del ONNX, `manifest`) del contrato de recorrido (`docs/contratos/recorrido.md`).
 
 ---
 
 ## 3. `flota-historial` (60 archivos versionados; sin `node_modules`; corre en VMagente)
 
-Va a `services/cache` (F2.1) salvo lo marcado. `src/` es el caché; lo que cambia es el origen de los mapas (paquete activo, no el clon del watcher), la salida (`paquete`, `estado`) y que no hay CuandoSubo.
+Va a `services/cache` (F2.1) salvo lo marcado. `src/` es el caché; lo que cambia es el origen de los mapas (paquete activo, no el clon del watcher), la salida (`paquete`, `recorrido`) y que no hay CuandoSubo.
 
 | Archivo | Qué es | Destino | Cómo | Tarea | Notas |
 |---|---|---|---|---|---|
 | `src/fase.js` | planificador de fase: ventana de 5 s alineada con la publicación de CABA | `services/cache` | mover tal cual | F2.1 | sin reloj ni red; tests en `tests/fase.test.js` |
 | `src/anillo.js` | historial de 20 min por coche, sin repetir `ts` | `services/cache` | mover tal cual | F2.1 | el comentario menciona `csDestino`/`csRamal` |
-| `src/servicio.js` | escritor: consulta, lote, anillo, persistencia (`estado.json.gz`), vigilancia, respuestas; `crearDescargaCaba` | `services/cache` | portar: agregar `paquete`, `estado` por coche, versión activa, espera al servicio de estado | F2.1, F1.4 | quitar `csDestino`, `csRamal` de la lista de campos |
+| `src/servicio.js` | escritor: consulta, lote, anillo, persistencia (`estado.json.gz`), vigilancia, respuestas; `crearDescargaCaba` | `services/cache` | portar: agregar `paquete`, `recorrido` por coche, versión activa, espera al servicio de identificación de recorrido | F2.1, F1.4 | quitar `csDestino`, `csRamal` de la lista de campos |
 | `src/servidor.js` | `/v1/linea/<N>.json`, `/v1/flota.json`, `/v1/health` | `services/cache` | portar | F2.1 | CORS fijo a `consola-transporte.vercel.app`: pasa al dominio de F2.8 (producto y laboratorio) |
 | `src/vehiculos.js` | normalización, línea por sufijo, `csDestino`/`csRamal`, resolutor de coche | `services/cache` | **partir**: `normalizarEntidad`, `maxTs`, `esLineaAmba`, `fechaBA` al caché; `indiceSufijos` y `crearResolutor` a `packages/identificacion`; `lineOfShortName`, `routeFor`, `csDestinoOf`, `csRamalOf` no | F2.1 | copia de `proyectoconsola/lib/vehicles.js`: se unifica |
 | `src/mapas.js` | lee `LABEL_LINE_MAP.json` y `ROUTE_AGENCY_MAP.json` una vez por día del clon del watcher o por HTTPS, con copia de respaldo | `services/cache` | reescribir: el map viene del paquete activo; sin `ROUTE_AGENCY_MAP` | F2.1 | |
@@ -417,10 +417,10 @@ Va a `services/cache` (F2.1) salvo lo marcado. `src/` es el caché; lo que cambi
 | `src/cli.js` | `daemon`, `status`, `health` | `services/cache` | mover tal cual | F2.1 | |
 | `src/avisos.js` | webhook de Home Assistant y ping a healthchecks.io | `services/cache` | mover tal cual | F2.4 | |
 | `src/log.js` | log JSON por línea | `services/cache` | mover tal cual | F2.1 | |
-| `tests/fase.test.js`, `tests/servicio.test.js`, `tests/descarga.test.js`, `tests/vehiculos.test.js` (4) | 47 tests de comportamiento, sin red real | `services/cache` | mover; adaptar a `estado`/`paquete` y sin `cs*` | F2.1 | el de `vehiculos` parte como `vehiculos.js` |
+| `tests/fase.test.js`, `tests/servicio.test.js`, `tests/descarga.test.js`, `tests/vehiculos.test.js` (4) | 47 tests de comportamiento, sin red real | `services/cache` | mover; adaptar a `recorrido`/`paquete` y sin `cs*` | F2.1 | el de `vehiculos` parte como `vehiculos.js` |
 | `tests/support/fakes.js` | reloj falso, API CABA falsa (protobuf real), mapas de fixture | `services/cache` | mover | F2.1 | se unifica con `test/support/fake_ba_api.js` de `proyectoconsola` |
 | `Dockerfile` | imagen del caché | `services/cache` | portar al monorepo | F2.2 | |
-| `docker-compose.yml` | caché y túnel (perfil `tunnel`), red `flota_net`, DNS Pi-hole/router, `extra_hosts`, monta el clon del watcher | `services/cache` | reescribir como el Compose de F2.2 (caché, servicio de estado, API del laboratorio) | F2.2 | los DNS de la casa y el montaje de `route-map-watcher` son de VMagente: no aplican al servidor pago |
+| `docker-compose.yml` | caché y túnel (perfil `tunnel`), red `flota_net`, DNS Pi-hole/router, `extra_hosts`, monta el clon del watcher | `services/cache` | reescribir como el Compose de F2.2 (caché, servicio de identificación de recorrido, API del laboratorio) | F2.2 | los DNS de la casa y el montaje de `route-map-watcher` son de VMagente: no aplican al servidor pago |
 | `package.json`, `package-lock.json` (2) | `gtfs-realtime-bindings` 2.2.0, Node >= 22 | `services/cache` | mover | F2.1 | |
 | `.gitattributes`, `.gitignore` (2) | atributos e ignorados de git | `services/cache` | mover | F2.1 | |
 | `.env.example` | variables del caché | `services/cache` | reescribir | F2.1 | |
@@ -479,7 +479,7 @@ Archivos por categoría y por repo de origen. Un archivo partido cuenta una vez,
 | `services/lab-api` | 8 | 0 | 0 | 8 |
 | `red/datos` | 144 | 0 | 0 | 144 |
 | `red/python` | 0 | 7 | 0 | 7 |
-| `red/estado` | 0 | 0 | 0 | 0 |
+| `red/recorrido` | 0 | 0 | 0 | 0 |
 | `red/paquete` | 3 | 10 | 0 | 13 |
 | `docs/contratos` | 0 | 1 | 0 | 1 |
 | `no portar` | 524 | 27 | 0 | 551 |
@@ -488,5 +488,5 @@ Archivos por categoría y por repo de origen. Un archivo partido cuenta una vez,
 
 Control: `proyectoconsola` 727 de 727 versionados; `flota-historial` 60 de 60 versionados; `prediccion colectivos` 51 listados de 1.982 versionados (1931 sin fila: se quedan).
 
-`packages/contratos` y `red/estado` no tienen archivos de origen: son código nuevo (los validadores salen de `checkContract` y `servicio.js`/`core.js` ya contados en `packages/core`; el servicio de estado se escribe sobre `red/python`). Los destinos `decidir con el usuario` son 47 archivos en 11 preguntas.
+`packages/contratos` y `red/recorrido` no tienen archivos de origen: son código nuevo (los validadores salen de `checkContract` y `servicio.js`/`core.js` ya contados en `packages/core`; el servicio de identificación de recorrido se escribe sobre `red/python`). Los destinos `decidir con el usuario` son 47 archivos en 11 preguntas.
 

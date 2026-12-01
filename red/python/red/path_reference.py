@@ -324,95 +324,12 @@ def predict_from_raw(bundle: Bundle, line: str, vehicle: dict, user: tuple[float
       sense: "geometria" (todos los shapes compatibles con la posición van en el mismo sentido) | "historial" | None.
       compatible: [{shape_id, passes, reason}]; discarded: [{shape_id, reason}] de los shapes que no son candidatos.
     eta_s es el MÍNIMO entre los shapes que pasan por el punto, medido desde now_ts (eta del modelo − antigüedad del ping).
+    Es `red.recorrido.desde_recorrido(recorrido_coche(...))`: la mitad del coche y la del punto del usuario (F1.7).
     """
-    c = bundle.const
-    empty = {"status": "linea_fuera_del_modelo", "eta_s": None, "shape_id": None, "candidates": [], "en_cabecera": False,
-             "group": None, "depends_on": [], "sense": None, "compatible": [], "provisional": [], "discarded": []}
-    if line not in bundle.lines:
-        return empty
-    age = max(0.0, now_ts - vehicle["ts"])
-    feat_age = age if snapshot_ts is None else max(0.0, snapshot_ts - vehicle["ts"])
-    us = user_shapes(bundle, line, user, user_kind, stop_recorridos)
-    cands, compat, discarded = [], [], []
-    p_cands, p_compat = [], []   # evaluación provisional: shapes cercanos con sentido aún desconocido (sin_sentido)
-    llegando = pasado = near_any = p_llegando = p_pasado = False
-    pos = {sid: d for sid, _, d in G.compatible_shapes(vehicle["lat"], vehicle["lon"], bundle.lines[line])}
-    geo = G.direction_from_geometry(vehicle["lat"], vehicle["lon"], bundle.lines[line])
-    for sid, sh in bundle.lines[line].items():
-        if only_shapes is not None and sid not in only_shapes:
-            continue
-        if sid not in pos:
-            discarded.append({"shape_id": sid, "reason": "coche_fuera_del_recorrido"})
-            continue
-        d_p = pos[sid]
-        near_any = True
-        ok, why = _sense(sh, history or [], vehicle)
-        if not ok and why == G.REASON_NO_DIRECTION and geo:
-            ok, why = True, None     # sentido por geometría: el historial no alcanza pero no lo contradice
-        prov = (not ok) and why == "sin_sentido"
-        if not ok:
-            discarded.append({"shape_id": sid, "reason": why})
-            if not prov:
-                continue
-        cl, cd = (p_compat, p_cands) if prov else (compat, cands)
-        serves, why = us[sid]
-        if not serves:
-            cl.append({"shape_id": sid, "passes": False, "reason": why})
-            if not prov:
-                discarded.append({"shape_id": sid, "reason": why})
-            continue
-        d_t, _ = sh.project(*user)
-        rem = d_t - d_p
-        if rem < 0:
-            if prov:
-                p_pasado = True
-            else:
-                pasado = True
-            cl.append({"shape_id": sid, "passes": False, "reason": "ya_paso"})
-            if not prov:
-                discarded.append({"shape_id": sid, "reason": "ya_paso"})
-            continue
-        if rem < c["min_rem_m"]:
-            if prov:
-                p_llegando = True
-            else:
-                llegando = True
-            cl.append({"shape_id": sid, "passes": True, "reason": "llegando"})
-            continue
-        tlb, lbf = last_bus(c, sh, others or [], d_t, vehicle["ts"]) if others else (STATE_FALLBACK_TLB_S, False)
-        cd.append({"shape": sh, "d0": d_p, "rem": rem, "tlb": tlb, "lbf": lbf})
-        cl.append({"shape_id": sid, "passes": True, "reason": None})
-    res = {**empty, "compatible": compat, "provisional": p_compat if not compat else [], "discarded": discarded}
-    # Sin ningún shape con sentido conocido: ETA provisional si el usuario queda adelante en algún shape de sentido desconocido.
-    provisional = not compat and bool(p_compat)
-    if not compat and not provisional:
-        res["status"] = "sin_sentido" if near_any else "sin_candidatos"
-        return res
-    if provisional and not any(k["passes"] for k in p_compat):
-        res["status"] = "pasado" if p_pasado else "sin_candidatos"
-        return res
-    if not provisional and not any(k["passes"] for k in compat):
-        res["status"] = "pasado" if pasado else "sin_candidatos"
-        return res
-    if provisional:
-        res["group"] = "provisional"
-    else:
-        res["group"] = "seguro" if all(k["passes"] for k in compat) else "puede_venir"
-        res["sense"] = "geometria" if geo else "historial"
-        if res["group"] == "puede_venir":
-            res["depends_on"] = [k["shape_id"] for k in compat if k["passes"]]
-    cands = p_cands if provisional else cands
-    llegando = p_llegando if provisional else llegando
-    out = []
-    if cands:
-        etas = eta_on_shapes(bundle, line, cands, vehicle["ts"], vehicle.get("speed_mps", 0.0), min(feat_age, c["ts_age_cap_s"]))
-        out = [{"shape_id": k["shape"].id, "d_p": k["d0"], "rem_m": k["rem"], "eta_model_s": float(e),
-                "eta_s": max(0.0, float(e) - age - ts_offset_s), "eta0_s": max(0.0, float(e) - age), "last_bus_found": k["lbf"]} for k, e in zip(cands, etas)]
-    res["candidates"] = out
-    if llegando:
-        res["status"], res["eta_s"], res["eta0_s"] = ("provisional" if provisional else "llegando"), 0.0, 0.0
-        return res
-    best = min(out, key=lambda r: r["eta_s"])
-    res.update(status="provisional" if provisional else "ok", eta_s=best["eta_s"], eta0_s=best["eta0_s"], shape_id=best["shape_id"],
-               en_cabecera=(vehicle.get("speed_mps", 0.0) or 0.0) < c["stopped_mps"] and best["d_p"] < c["terminal_zone_m"])
-    return res
+    from red.recorrido import (  # import diferido: red.recorrido importa este módulo
+        desde_recorrido,
+        recorrido_coche,
+    )
+
+    rc = recorrido_coche(bundle, line, vehicle, history, only_shapes)
+    return desde_recorrido(bundle, rc, user, now_ts, others, user_kind, stop_recorridos, snapshot_ts, ts_offset_s)

@@ -1,8 +1,8 @@
 # Spec: paquete Python `red` — reglas y referencia de inferencia (F1.5)
 
-**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión, incluido el umbral de la "Decisión abierta" del ETA (D5 de `red-estado.md`).**
+**Estado: aprobada (2026-11-27), con las recomendaciones de cada decisión, incluido el umbral de la "Decisión abierta" del ETA (D5 de `red-recorrido.md`).**
 
-Parte: **red** (`red/python/`). Depende de F0.4 (`docs/porte.md`). Lo consumen F1.6 (armado del paquete), F1.7 (servicio de estado), F3.2 (paridad del `core`) y `prediccion colectivos` (por versión). Lectura previa: `ROADMAP.md` ("Relación con `prediccion colectivos`", "Transición", F1.5), `adr/0003-limites-y-paquete.md`, `porte.md` §2.1–2.2 y P1, P5, P6, P9. Contratos que se citan por nombre (los escribe F1.1/F1.4): `docs/contratos/paquete.md`, `lote.md`, `estado.md`, `modelo.md` (la inferencia del modelo, hoy `prediccion/INFERENCIA_PATH.md`).
+Parte: **red** (`red/python/`). Depende de F0.4 (`docs/porte.md`). Lo consumen F1.6 (armado del paquete), F1.7 (servicio de identificación de recorrido), F3.2 (paridad del `core`) y `prediccion colectivos` (por versión). Lectura previa: `ROADMAP.md` ("Relación con `prediccion colectivos`", "Transición", F1.5), `adr/0003-limites-y-paquete.md`, `porte.md` §2.1–2.2 y P1, P5, P6, P9. Contratos que se citan por nombre (los escribe F1.1/F1.4): `docs/contratos/paquete.md`, `lote.md`, `recorrido.md`, `modelo.md` (la inferencia del modelo, hoy `prediccion/INFERENCIA_PATH.md`).
 
 ## Objetivo
 
@@ -58,7 +58,7 @@ Se mueven con ellas sus tests de comportamiento (porte.md, sección 2): `test_ge
 
 ## Estructura de `red/python` y dependencias
 
-- `pyproject.toml`: `dependencies = ["numpy"]` (versión mínima: la del entorno de `prediccion colectivos`; a verificar). Extras: `referencia` = `onnxruntime` (corre la red en `Bundle.session`; versión a verificar contra el export vigente y contra `onnxruntime-web` 1.24.3 de F4.3, solo para el ONNX, no para Python); `proyeccion` = `scipy` (modo `fast` de `ShapeIndex`); `modelo` = `torch`, `onnx` (F1.6). El servicio de estado (F1.7) instala `red` sin extras: solo numpy.
+- `pyproject.toml`: `dependencies = ["numpy"]` (versión mínima: la del entorno de `prediccion colectivos`; a verificar). Extras: `referencia` = `onnxruntime` (corre la red en `Bundle.session`; versión a verificar contra el export vigente y contra `onnxruntime-web` 1.24.3 de F4.3, solo para el ONNX, no para Python); `proyeccion` = `scipy` (modo `fast` de `ShapeIndex`); `modelo` = `torch`, `onnx` (F1.6). El servicio de identificación de recorrido (F1.7) instala `red` sin extras: solo numpy.
 - `tools/chequeo_imports.py` hoy solo acepta las dependencias de `[project].dependencies`; con extras fallaría en cada `import onnxruntime` o `import scipy` diferido. **Cambio chico en esta tarea:** que acepte también `[project.optional-dependencies]` salvo `dev`, con test de la herramienta que cubra ese caso.
 - `vulture` (`min_confidence = 60`, paths `red`, `tools`, `tests`) marcaría como muertas funciones públicas que solo usa la investigación (p. ej. `compat_masks`, `project_all`, `eta_on_shape`, el envoltorio `forward_fraction` de `path_reference`). La regla del repo es que lo que no se usa se borra, así que: cada función pública de `red` tiene un test de comportamiento que la ejerce (con eso `vulture` no la marca, porque `tests` está en sus paths); la que ni siquiera tiene qué probar se revisa si se mueve o se deja afuera (a verificar caso por caso con `grep` en `prediccion colectivos`: el envoltorio `path_reference.forward_fraction` es candidato a no moverse si nadie lo usa).
 - `red` no importa de `prediccion colectivos` (ya lo verifica `chequeo_imports`).
@@ -80,7 +80,7 @@ Se mueven con ellas sus tests de comportamiento (porte.md, sección 2): `test_ge
 | D5 | Nombres de módulos en `red`. | **Conservar `geo_assign.py`, `path_reference.py`, `stops.py`** (el diff de "mover tal cual" queda verificable) y nombres nuevos solo para lo que se parte (`label_map.py`, `tiempo.py`, `geometria.py`). |
 | D6 | Cómo instala `prediccion colectivos` el tag de un repo privado sin tokens que venzan. | `git+https` con las credenciales de Git ya guardadas en la PC; sin `GITHUB_TOKEN` guardado. (Cambiado de `git+ssh` el 2026-11-28: la clave SSH de la PC no tiene acceso a GitHub.) Si no hay credenciales, instalación editable desde el clon local. |
 | D7 | Qué hacer con los ~25 scripts de `data/` y `experiments/` que importan módulos movidos. | **Reescribir imports mecánicamente**, sin módulos de compatibilidad (un shim es una copia disfrazada y es justo la deuda que ADR 0003 evita). Los que ya no corren no se arreglan a mano: si `compileall` los pasa, alcanza. |
-| D8 | Dependencias de `red`: numpy base y el resto como extras. | Como arriba. Así el contenedor del servicio de estado no instala torch ni onnxruntime. |
+| D8 | Dependencias de `red`: numpy base y el resto como extras. | Como arriba. Así el contenedor del servicio de identificación de recorrido no instala torch ni onnxruntime. |
 
 ## Pruebas
 
@@ -108,7 +108,7 @@ Comportamiento observable; sin tests que verifiquen qué método llama a cuál n
 
 ## Fuera de alcance
 
-- `path_eta.py`, `a3_eta.py`, tránsito, `path_onnx.py`, export y fixture (F1.6); `estado_coche` y la separación de `predict_from_raw` (F1.7); cualquier cambio de regla, de umbral o de calidad.
+- `path_eta.py`, `a3_eta.py`, tránsito, `path_onnx.py`, export y fixture (F1.6); `recorrido_coche` y la separación de `predict_from_raw` (F1.7); cualquier cambio de regla, de umbral o de calidad.
 - Mover `LABEL_LINE_MAP.json`, `pending_label_work.json` o los recorridos a `red/datos/` (F1.2, F1.3, en el corte); borrar el espejo; `grabador_cuandosubo/`.
 - `prediccion/label_map/` (D3), `v2/shapes.py`, `replay/` más allá de repuntar imports, entrenamiento, evaluación.
 - `docs/contratos/modelo.md` (la inferencia del modelo, desde `INFERENCIA_PATH.md`): lo escribe F1.1/F1.4; esta tarea solo cita sus parámetros (`manifest.assignment`).

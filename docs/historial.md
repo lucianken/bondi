@@ -2,6 +2,10 @@
 
 Hechos fechados que explican el porqué de decisiones de comportamiento, agrupados por módulo. Las specs de `docs/specs/` citan este archivo y no lo repiten. Fuente: `CLAUDE.md` de `proyectoconsola` (producción congelada desde 2026-11-27) y el `ROADMAP.md`.
 
+## Nombres (`ROADMAP.md`)
+
+- 2026-11-28: el servicio de estado pasa a llamarse servicio de identificación de recorrido (pedido del usuario). El campo del lote `estado` pasa a `recorrido`, el contrato `estado.md` a `recorrido.md`, la carpeta `red/estado/` a `red/recorrido/` y el endpoint `POST /v1/estado` a `POST /v1/recorrido`. La identificación de línea (sufijo del label, `packages/identificacion`) no cambia de nombre.
+
 ## Datos en vivo y caché (`servicio-historial.md`)
 
 - **2026-11-14, latencia del dato.** Sin caché en el servidor (Vercel serverless no comparte memoria entre instancias y había ≤ 2 usuarios). Medido 10:04–10:07: 18 requests a `/api/fleet?agency_id=56` contra la API CABA directa, con `s-maxage=20, stale-while-revalidate=40` y caché en memoria de 25 s: recepción − `fetchedAt` p50 52 s / máx 93 s; la app iba p50 60 s y hasta 122 s detrás de la API CABA. La revalidación del CDN reiniciaba el reloj con el mismo dato. Desde entonces las posiciones van con `Cache-Control: no-store`.
@@ -61,7 +65,7 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 
 ## Avance y rumbo (`avance-rumbo.md`)
 
-- **2026-11-27, el historial no viaja a la app** (decisión del usuario; ADR 0006, cambio al aprobar). El lote trae el último ping, el `estado`, el rumbo y la velocidad observada ya calculados en el servidor; la app no guarda historial en memoria ni en `localStorage`.
+- **2026-11-27, el historial no viaja a la app** (decisión del usuario; ADR 0006, cambio al aprobar). El lote trae el último ping, el `recorrido`, el rumbo y la velocidad observada ya calculados en el servidor; la app no guarda historial en memoria ni en `localStorage`.
 - 300–350 m por delante del último ping es lo que usa CuandoSubo como estimación; de ahí los topes de 150/350 m. Pendiente de calibrar contra el replay y los registros de "Pasó".
 - Prueba en local: el servicio de historial solo permitía CORS desde el dominio de producción; en `localhost` la app caía a `/api/vehicles` (sin los 20 min de historial), así que al principio había menos coches con sentido conocido.
 
@@ -76,16 +80,16 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 
 - La paridad muestreada y el E2E en paralelo con un servidor por worker se hicieron para bajar el ciclo a ~40 s (desktop 136 tests, mobile 14). Fixture de paridad: 7.502 casos sobre las 48 líneas de v3 (20.105 casos en la corrida completa).
 
-## Mediciones de CPU, estado y ETA (2026-11-27/28) (`specs/red-estado.md`, "Mediciones"; ROADMAP, "Decisión abierta")
+## Mediciones de CPU, identificación de recorrido y ETA (2026-11-27/28) (`specs/red-recorrido.md`, "Mediciones"; ROADMAP, "Decisión abierta")
 
 **Resultado de la regla (aprobada antes de medir: ETA de todas las líneas ≤ 30 s de CPU por lote de 60 s, p95, un núcleo): no cabe; el ETA queda en el teléfono.** Peor ventana (día hábil, pico 8–9 h): V2 (sin coche de adelante) p95 37,9 s; V1 (con coche de adelante) p95 82,3 s (historial 20 min) y 96,5 s (60 min), medidos en esta PC, que es más rápida que un vCPU de VPS barato. Solo la corrida de la red (ONNX) de todas las filas ya ocupa ~28 s. En fin de semana V2 da 21,3 s, pero la regla toma el peor caso.
 
 **Máquina:** AMD Ryzen 7 5800X3D (8 núcleos, 16 hilos), 32 GB, Windows 10, Python 3.13, numpy 2.3.3, onnxruntime 1.26.0 (`intra_op` = `inter_op` = 1, secuencial, sin spinning). Código de referencia leído de `prediccion colectivos` sin modificarlo (`inference/path_reference.py`, `v2/geo_assign.py`). Paquete `path_v4_l1_s1_r20261126` (129 líneas, 646 shapes). Los scripts de una sola vez quedaron en la carpeta temporal de la sesión, fuera de los repos. No se midió con `red` ni dentro de un contenedor, porque todavía no existen.
 
 **Método.**
-- Lotes de 1 por minuto armados con las grabaciones de la NUC (`Z:\grabaciones`) del 2026-09-15 (martes) y del 2026-09-19 (sábado). Ventanas de 8:00, 14:00 y 17:30; 60 lotes por ventana, más 5 de calentamiento que se descartan. Línea del coche: solo por sufijo del label, con `LABEL_LINE_MAP.json` de `prediccion colectivos` y `on_date` = fecha del archivo. Entra al lote el coche cuyo último ping tiene ≤ 600 s. Historial: pings de los últimos 20 o 60 min. El pedido se arma con la forma de `contratos/estado.md`.
+- Lotes de 1 por minuto armados con las grabaciones de la NUC (`Z:\grabaciones`) del 2026-09-15 (martes) y del 2026-09-19 (sábado). Ventanas de 8:00, 14:00 y 17:30; 60 lotes por ventana, más 5 de calentamiento que se descartan. Línea del coche: solo por sufijo del label, con `LABEL_LINE_MAP.json` de `prediccion colectivos` y `on_date` = fecha del archivo. Entra al lote el coche cuyo último ping tiene ≤ 600 s. Historial: pings de los últimos 20 o 60 min. El pedido se arma con la forma de `contratos/recorrido.md`.
 - **M1:** parseo del JSON; por coche, `compatible_shapes`, `direction_from_geometry` y `_sense` (`trailing_run`) sobre cada compatible, como en `predict_from_raw`; candidatos con `p` = 1/n; rumbo y velocidad observada; serialización. Se mide la CPU de proceso (`process_time`) por lote.
-- **M2:** por coche con `estado`, cada candidato y cada parada con `stops_m` ≥ `d_m` + 100 m, en bloques de 16 paradas. Se corta cuando el bloque pasa 2.400 s. Se usan `build_segments`, `state_vector` y `run_network` de la referencia, con filas agrupadas por línea y ordenadas por cantidad de tramos (B = 256).
+- **M2:** por coche con `recorrido`, cada candidato y cada parada con `stops_m` ≥ `d_m` + 100 m, en bloques de 16 paradas. Se corta cuando el bloque pasa 2.400 s. Se usan `build_segments`, `state_vector` y `run_network` de la referencia, con filas agrupadas por línea y ordenadas por cantidad de tramos (B = 256).
   - V1: `tlb`/`lbf` con el historial de los otros coches de la línea en el lote. `last_bus` se reimplementó proyectando cada coche una sola vez por shape y por lote: 0 diferencias contra `PR.last_bus` en 2.553 filas. La original cuesta ~38 ms por fila, ~10.000 s por lote, y no es viable tal cual.
   - V2: mismas filas, con `tlb` = 3600 y `lbf` = 0.
 - **Contención:** la corrida completa se hizo con 6 procesos en paralelo, y otra sesión usaba la PC al mismo tiempo; eso infló la CPU de 1,3 a 1,6 veces. Por eso las tablas usan el **costo unitario en solitario**, medido sobre 12 lotes (M1) y 4 lotes (M2) del 2026-09-15 a las 8:00 corridos solos, aplicado a los coches y filas reales de cada lote:
@@ -95,7 +99,7 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
   - Los números crudos con contención están en los `.jsonl` de la corrida y son cota superior.
 - **Bloque B del ONNX** (1 lote, en solitario): B = 64 → 27,1 s; 256 → 27,8 s; 1.024 → 29,9 s. Se usó 256; la diferencia es chica.
 
-**M1. Servicio de estado, toda la flota** (CPU s por lote, p50 / p95 / máx; reloj ≈ CPU)
+**M1. Servicio de identificación de recorrido, toda la flota** (CPU s por lote, p50 / p95 / máx; reloj ≈ CPU)
 
 | Día, ventana | Coches (p50) | Hist. 20 min | Hist. 60 min | Pedido JSON (gzip) 20 / 60 min | Respuesta |
 |---|---|---|---|---|---|
@@ -109,12 +113,12 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 - El 99 % del tiempo es el cálculo; parseo y serialización suman < 0,1 s.
 - Historial de 60 min: +1–2 % de CPU, porque la regla de sentido usa 15 min.
 - Fracción de un núcleo en el pico hábil: 0,19 (esta PC).
-- **El reloj del lote (11,6 s) ya pasa el tope propuesto de 10 s de `estado.md` en esta PC.** En un VPS haría falta repartir por línea entre núcleos u optimizar la proyección; la vectorizada que usa `last_bus` acá fue unas 20 veces más rápida.
+- **El reloj del lote (11,6 s) ya pasa el tope propuesto de 10 s de `recorrido.md` en esta PC.** En un VPS haría falta repartir por línea entre núcleos u optimizar la proyección; la vectorizada que usa `last_bus` acá fue unas 20 veces más rápida.
 - Memoria, aproximada (pico del proceso menos el proceso base con el día cargado): paquete +40 MB; servicio con historial de 20 min ~160 MB y de 60 min ~300 MB; con la sesión ONNX (+8 MB) y las filas del ETA, ~300 MB y ~460 MB.
 
 **M2. ETA a cada parada adelante, las 129 líneas** (CPU s por lote, p50 / p95 / máx; 20 lotes por ventana, uno cada 3)
 
-| Día, ventana | Filas p95 | V1, 20 min | V1, 60 min | V2 | Estado + V2 (p95) | \|V1−V2\| p50 / p95 |
+| Día, ventana | Filas p95 | V1, 20 min | V1, 60 min | V2 | Recorrido + V2 (p95) | \|V1−V2\| p50 / p95 |
 |---|---|---|---|---|---|---|
 | Hábil 8–9 | 277.358 | 80,9 / 82,3 / 82,4 | 94,9 / 96,5 / 96,6 | 37,3 / 37,9 / 38,0 | 49,4 | 1,8 / 8,0 s |
 | Hábil 14–15 | 245.029 | 71,2 / 72,7 / 72,8 | 83,5 / 85,3 / 85,4 | 32,8 / 33,5 / 33,5 | 44,1 | 2,9 / 9,4 s |
@@ -155,20 +159,47 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 - El factor sale del rendimiento por núcleo publicado de un Zen 3 a 4,5 GHz frente a los Xeon E5 v3/v4 o EPYC compartidos de los VPS baratos.
 - Hay que reemplazarlo corriendo el mismo benchmark en el servidor elegido.
 - Con ×2, en el pico hábil:
-  - estado ~23 s por lote (0,4 vCPU);
+  - identificación de recorrido ~23 s por lote (0,4 vCPU);
   - ETA de todas las líneas: V2 ~76 s, V1 ~165–193 s;
   - ETA de 10 líneas: V2 ~21 s, V1 ~59 s.
 
 **Servidor (F2.2), con el ETA en el teléfono.**
-- RackNerd 2,5 GB / 2 vCPU alcanza para ≤ 100 usuarios: el estado usa ~0,4 vCPU (0,8 con margen ×2) y ≤ 0,5 GB.
-- El costo del estado no crece con los usuarios. Con 3.000, la CPU del estado es la misma y lo que crece es servir los archivos del caché, que no se midió.
+- RackNerd 2,5 GB / 2 vCPU alcanza para ≤ 100 usuarios: la identificación de recorrido usa ~0,4 vCPU (0,8 con margen ×2) y ≤ 0,5 GB.
+- El costo de la identificación de recorrido no crece con los usuarios. Con 3.000, la CPU de la identificación de recorrido es la misma y lo que crece es servir los archivos del caché, que no se midió.
 - Lo que sí falta resolver es el tope de respuesta: un solo proceso tarda ~23 s por lote en un vCPU. Hay que paralelizar por línea en los 2 vCPU u optimizar la proyección para quedar cerca de 10 s.
 
 **Si el ETA fuera al servidor** (descartado por la regla):
-- ≤ 100 usuarios (~10 líneas) en 2 vCPU: V2 cabe (~44 de 120 vCPU-s por lote, contando el estado); V1 queda justo (~82 de 120, sin margen ×2).
+- ≤ 100 usuarios (~10 líneas) en 2 vCPU: V2 cabe (~44 de 120 vCPU-s por lote, contando la identificación de recorrido); V1 queda justo (~82 de 120, sin margen ×2).
 - 3.000 usuarios (~100 líneas) en 4 vCPU: V2 ~100 de 240 vCPU-s; V1 ~190 de 240, así que haría falta más que el plan de 4 vCPU.
 
 **No medido:**
-- Dentro del contenedor con límite de 1 vCPU, el tamaño de la imagen, el arranque y el pedido HTTP de extremo a extremo: el servicio `red/estado/` todavía no existe.
+- Dentro del contenedor con límite de 1 vCPU, el tamaño de la imagen, el arranque y el pedido HTTP de extremo a extremo: el servicio `red/recorrido/` todavía no existe.
 - La CPU y la memoria del caché, y el ancho de banda con 3.000 usuarios.
 - El vCPU real de RackNerd: el factor es una estimación.
+
+## Identificación de recorrido por lote (F1.7) (2026-11-30)
+
+Medición de `red.lote.procesar_lote` con la flota completa, contra el tope de 10 s por lote de `recorrido.md`. Reemplaza el «~23 s por lote» de arriba (era el código original, coche por coche: 11,6 s en esta PC).
+
+**Cómo se midió.** Día hábil 2026-09-15 desde las 8:00, lote por minuto, historial de 20 min; 5 lotes de calentamiento descartados y 60 medidos. 8.247 coches del día, 129 líneas, 6.856–7.077 coches por lote (~7.000 con recorrido), 118.668 pings de historial en el primer lote. Esta PC (Ryzen 7 5800X3D), Python 3.13, numpy 2.3.3, paquete `path_v4_l1_s1_r20261126`. Corridas con `keep_awake.py`, sin otra carga pesada. Las dos corridas de procesos (1 y 2) son distintas, con el mismo día pickleado.
+
+| | 1 proceso | 2 procesos |
+|---|---|---|
+| Primer lote, en frío (caché vacía, paquete recién cargado) | 29,7 s | 20,6 s |
+| Lote en régimen, p50 / p95 / máx | 5,02 / 5,31 / 6,64 s | 2,80 / 3,10 / 4,29 s |
+| CPU por lote (suma de todos los procesos) | 4,95 s | 4,74 s |
+| Memoria (RSS) de los trabajadores | n/a (en el mismo proceso) | 161 y 163 MB |
+
+Con el `×2` a un vCPU de VPS (estimación del apartado anterior), contra el tope de 10 s:
+- **1 proceso: justo.** p50 ≈ 10,0 s, p95 ≈ 10,6 s, máx ≈ 13,3 s: **en el tope y a veces por encima**.
+- **2 procesos (2 vCPU): cabe con margen.** p50 ≈ 5,6 s, p95 ≈ 6,2 s, máx ≈ 8,6 s. Con un solo vCPU real, los 2 procesos no ayudan (la CPU total sigue siendo ~4,7 s por lote ≈ 9,5 s con el ×2).
+- El primer lote en frío (20–30 s, ×2 en el VPS) pasa el tope: ocurre al arrancar o al cargar un paquete y el caché tiene que tolerarlo (el timeout del servicio, `RED_TIMEOUT_LOTE_S`, es de 120 s por defecto).
+- Mejora contra el original: 11,6 s → 5,0 s con un proceso (proyección incremental y vectorizada); 2,8 s con dos.
+
+**`ultimos_pasos_linea`** (último paso de algún coche por cada parada, las 129 líneas, un proceso, con la caché de proyecciones): primer lote 28,0 s; en régimen p50 3,51 / p95 3,69 / máx 3,95 s; CPU 3,46 s por lote. Es un cálculo aparte del anterior (cada uno tiene su caché en la medición; en un servicio compartirían las proyecciones). Peso de la propuesta de campo `ultimosPasos` (`docs/contratos/lote.md`): 33.051 pares recorrido-parada, 31.412 con paso; JSON por línea p50 747 B, p95 2.353 B, máx 6.756 B, total 132.035 B; gzip 290 / 682 / 1.251 B y 44.290 B en total.
+
+**El cuelgue de `ProcesadorLotes` (primera medición con 2 procesos).** La primera corrida con 2 procesos y la flota completa no terminó en 68 minutos (un lote tardó 3.908 s según el registro; los trabajadores casi sin CPU). Con las 4 líneas de la equivalencia no ocurría.
+- No se logró reproducir el cuelgue con la flota completa: la medición final con el código nuevo (65 lotes con 2 procesos, máx 4,29 s) no se colgó; una corrida de diagnóstico con el código viejo anduvo 24 lotes normales y después murió un trabajador (con un temporizador de diagnóstico del propio test activo, que pudo causarlo), y un lote sintético de 7.000 coches con 17 pings (mensajes de ~4 MB) tampoco. La causa exacta del lote de 3.908 s queda sin confirmar.
+- Lo que sí se encontró en el código: el padre escribía los pedidos a todos los trabajadores y después leía las respuestas en orden, sin límite de tiempo, y conservaba abierto el extremo de la conexión del hijo. Cuando un trabajador moría (se vio uno morir en una corrida de diagnóstico a los ~90 s), el padre recibía un error crudo (`BrokenPipeError`/`EOFError`) en Windows; en Linux, al seguir abierto el extremo del hijo, la lectura se queda esperando para siempre (razonado, no probado en el contenedor).
+- Arreglo (`red.lote`): el pedido y la respuesta de cada trabajador viajan en un hilo propio; el padre cierra el extremo del hijo; todo el lote tiene `timeout_s` (120 s; variable `RED_TIMEOUT_LOTE_S` del servicio); un trabajador que muere, falla (el error se le manda al padre con su texto) o no responde hace que se cierren todos los procesos y se levante `ErrorProcesador`; el lote siguiente arranca procesos nuevos. El servicio contesta 500 con el mensaje.
+- Tests: lote de 7.000 coches con 17 pings en 2 procesos y timeout (igual al de 1 proceso); trabajador muerto, error claro sin esperar al timeout y recuperación en el lote siguiente; trabajadores que no responden a tiempo, error claro.
