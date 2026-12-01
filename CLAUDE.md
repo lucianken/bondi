@@ -61,6 +61,7 @@ npm run limites             # dependency-cruiser + chequeo de red/DOM en core y 
 npm test                    # vitest (los tests de scripts/ y de cada workspace)
 npm run claude-md           # falla si este archivo pasa de 8 KB (8192 bytes)
 npm run reporte-lab         # funciones de apps/web/lab con más de 6 semanas sin decisión (solo informa)
+npm run build -w @bondi/web # build de producto y de laboratorio (dist/producto, dist/laboratorio)
 npm run e2e                 # Playwright (Chromium escritorio y WebKit iPhone); sin tests sale bien
 npm run check               # todo lo anterior salvo e2e
 ```
