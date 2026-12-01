@@ -11,7 +11,7 @@ export function App() {
     <div className="relative h-full w-full">
       <Mapa className="h-full w-full" marcadores={OBELISCO} />
       {Insignia ? (
-        <div className="absolute top-2 left-2 z-[1000]">
+        <div className="absolute top-2 right-2 z-[1000]">
           <Insignia />
         </div>
       ) : null}
