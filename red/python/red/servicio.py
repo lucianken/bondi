@@ -15,7 +15,8 @@ a pedir la carga si se reinicia). No carga el ONNX ni importa onnxruntime.
 
 Configuración por entorno (ninguna es una credencial): RED_PAQUETES (carpeta de paquetes, por
 defecto /paquetes),
-RED_PUERTO (8080), RED_PROCESOS (1), RED_IDENTIFICADOR (v0; ver `red.ramal.cargar_identificador`),
+RED_PUERTO (8080), RED_PROCESOS (1), RED_TIMEOUT_LOTE_S (120),
+RED_IDENTIFICADOR (v0; ver `red.ramal.cargar_identificador`),
 RED_PAQUETE_INICIAL (paquete a cargar al arrancar, opcional).
 """
 
@@ -35,7 +36,7 @@ from pathlib import Path
 
 import red
 from red import path_reference as PR
-from red.lote import ProcesadorLotes, procesar_lote
+from red.lote import TIMEOUT_LOTE_S, ProcesadorLotes, procesar_lote
 from red.proyeccion import CacheProyecciones
 from red.ramal import cargar_identificador
 
@@ -66,9 +67,16 @@ def verificar_archivos(root: Path) -> None:
 class Estado:
     """Paquetes cargados y lo que se necesita para calcular con cada uno."""
 
-    def __init__(self, carpeta, procesos: int = 1, identificador: str | None = None):
+    def __init__(
+        self,
+        carpeta,
+        procesos: int = 1,
+        identificador: str | None = None,
+        timeout_lote_s: float = TIMEOUT_LOTE_S,
+    ):
         self.carpeta = Path(carpeta)
         self.procesos = procesos
+        self.timeout_lote_s = timeout_lote_s
         self.identificador = cargar_identificador(identificador)
         self.servicio = f"{self.identificador.nombre} · red-{red.__version__}"
         self.paquetes: OrderedDict[str, dict] = OrderedDict()
@@ -85,7 +93,9 @@ class Estado:
             bundle = PR.load_bundle(root)
         except (ValueError, KeyError, OSError) as e:
             raise PaqueteInvalido(str(e)) from e
-        pl = ProcesadorLotes(root, self.procesos) if self.procesos > 1 else None
+        pl = (
+            ProcesadorLotes(root, self.procesos, self.timeout_lote_s) if self.procesos > 1 else None
+        )
         with self.lock:
             viejo = self.paquetes.pop(pid, None)
             self.paquetes[pid] = {"bundle": bundle, "cache": CacheProyecciones(), "procesador": pl}
@@ -206,6 +216,7 @@ def main() -> int:
         os.environ.get("RED_PAQUETES", "/paquetes"),
         int(os.environ.get("RED_PROCESOS", "1")),
         os.environ.get("RED_IDENTIFICADOR") or None,
+        float(os.environ.get("RED_TIMEOUT_LOTE_S", TIMEOUT_LOTE_S)),
     )
     inicial = os.environ.get("RED_PAQUETE_INICIAL")
     if inicial:

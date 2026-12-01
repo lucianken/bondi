@@ -6,12 +6,14 @@ y equivalencias: `procesar_lote` contra `recorrido_coche` coche por coche, con c
 uno o dos procesos.
 """
 
+import time
+
 import numpy as np
 import pytest
 
 from red import path_reference as R
 from red import recorrido as REC
-from red.lote import ProcesadorLotes, procesar_lote, recorridos_de_coches
+from red.lote import ErrorProcesador, ProcesadorLotes, procesar_lote, recorridos_de_coches
 from red.proyeccion import CacheProyecciones, proyectar
 from red.ramal import PriorTabla, ReglaV0, cargar_identificador
 
@@ -192,6 +194,51 @@ def test_dos_procesos_dan_lo_mismo_que_uno(bundle):
         dos = procesar_lote(lote, hist, bundle, procesador=pl)
         dos_b = procesar_lote(lote, hist, bundle, procesador=pl)
     assert dos.internos == uno.internos and dos.recorridos == uno.recorridos == dos_b.recorridos
+
+
+def _flota_grande(n, pings):
+    rng = np.random.default_rng(1)
+    out = {}
+    for k in range(n):
+        x0 = rng.uniform(0, 2500)
+        out[f"g{k}"] = (
+            ["39", "42", "50"][k % 3],
+            [[T - 60 * (pings - 1 - i), *pt(x0 + 90 * i, 2.0), 20.0] for i in range(pings)],
+        )
+    return out
+
+
+def test_lote_de_flota_completa_con_dos_procesos_termina_y_da_lo_mismo_que_uno(bundle):
+    # ~7.000 coches con 17 pings: el tamaño de la flota real (mensajes de varios MB en las dos
+    # direcciones). Con timeout, para que un cuelgue sea un fallo y no una espera eterna.
+    lote, hist = _lote(_flota_grande(7000, 17))
+    uno = procesar_lote(lote, hist, bundle)
+    with ProcesadorLotes(bundle.root, procesos=2, timeout_s=120) as pl:
+        for _ in range(3):
+            dos = procesar_lote(lote, hist, bundle, procesador=pl)
+            assert dos.recorridos == uno.recorridos
+
+
+def test_un_trabajador_muerto_da_error_claro_y_el_procesador_se_recupera(bundle):
+    lote, hist = _lote(_flota_al_azar(seed=7, n=30))
+    uno = procesar_lote(lote, hist, bundle)
+    with ProcesadorLotes(bundle.root, procesos=2, timeout_s=60) as pl:
+        assert procesar_lote(lote, hist, bundle, procesador=pl).recorridos == uno.recorridos
+        pl._procs[1].kill()
+        t = time.monotonic()
+        with pytest.raises(ErrorProcesador, match="murió|comunicación"):
+            procesar_lote(lote, hist, bundle, procesador=pl)
+        assert time.monotonic() - t < 30  # no esperó al timeout
+        assert procesar_lote(lote, hist, bundle, procesador=pl).recorridos == uno.recorridos
+
+
+def test_si_los_trabajadores_no_responden_a_tiempo_falla_con_error_claro(bundle):
+    lote, hist = _lote(_flota_grande(3000, 17))
+    with ProcesadorLotes(bundle.root, procesos=2, timeout_s=0.05) as pl:
+        t = time.monotonic()
+        with pytest.raises(ErrorProcesador, match="no respondieron"):
+            procesar_lote(lote, hist, bundle, procesador=pl)
+        assert time.monotonic() - t < 30
 
 
 # ── enchufe del identificador de ramal ───────────────────────────────────────

@@ -71,11 +71,13 @@ cache = CacheProyecciones()                     # una por servicio; se reusa lot
 res = procesar_lote(lote, historial, bundle, cache=cache)   # lote/historial: la forma de POST /v1/recorrido
 res.recorridos["1234"]   # {"candidatos": [{shape_id, p, sentido, d_m}], "version": 1}
 res.derivados["1234"]    # {"rumbo": 90, "velObs": 6.3}
-with ProcesadorLotes(export, procesos=2) as pl:  # mismas salidas, líneas repartidas en 2 procesos
+with ProcesadorLotes(export, procesos=2, timeout_s=120) as pl:  # mismas salidas, líneas en 2 procesos
     res = procesar_lote(lote, historial, bundle, procesador=pl)
 ```
 
-Servicio: `python -m red.servicio` (variables `RED_PAQUETES`, `RED_PUERTO`, `RED_PROCESOS`, `RED_IDENTIFICADOR`, `RED_PAQUETE_INICIAL`; ver el docstring). Imagen: `docker build -f red/recorrido/Dockerfile -t bondi-recorrido red/python`.
+`ProcesadorLotes` no se cuelga: si un proceso muere, falla o no responde en `timeout_s`, cierra todos y levanta `red.lote.ErrorProcesador` (el servicio responde 500); el lote siguiente arranca procesos nuevos con las cachés vacías.
+
+Servicio: `python -m red.servicio` (variables `RED_PAQUETES`, `RED_PUERTO`, `RED_PROCESOS`, `RED_TIMEOUT_LOTE_S`, `RED_IDENTIFICADOR`, `RED_PAQUETE_INICIAL`; ver el docstring). Imagen: `docker build -f red/recorrido/Dockerfile -t bondi-recorrido red/python`.
 
 ### Enchufar un identificador de ramal
 

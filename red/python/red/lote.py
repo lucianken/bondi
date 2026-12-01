@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import contextlib
 import multiprocessing as mp
+import threading
+import time
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -95,46 +97,142 @@ def recorridos_de_coches(
     return out
 
 
+TIMEOUT_LOTE_S = 120.0
+"""Tiempo máximo que `ProcesadorLotes` espera a sus procesos por lote (el primero, en frío, tarda
+~30 s en esta PC; el objetivo en régimen es ≤ 10 s)."""
+
+
+class ErrorProcesador(RuntimeError):
+    """Un proceso de `ProcesadorLotes` murió, falló o no respondió a tiempo. El procesador cierra
+    todos sus procesos y arranca de nuevo (con las cachés vacías) en el próximo lote."""
+
+
 def _trabajador(conn, root: str) -> None:
-    bundle = PR.load_bundle(root)
+    try:
+        bundle = PR.load_bundle(root)
+    except Exception as e:  # noqa: BLE001  (se le avisa al padre en el primer pedido)
+        error = f"no pudo cargar el paquete: {type(e).__name__}: {e}"
+        bundle = None
     cache = CacheProyecciones()
     while True:
-        msg = conn.recv()
+        try:
+            msg = conn.recv()
+        except (EOFError, OSError):  # el padre se fue
+            return
         if msg is None:
             return
-        out = recorridos_de_coches(bundle, msg, cache)
-        cache.podar()
-        conn.send(out)
+        try:
+            if bundle is None:
+                raise RuntimeError(error)
+            out = recorridos_de_coches(bundle, msg[1], cache)
+            cache.podar()
+            respuesta = ("ok", out)
+        except Exception as e:  # noqa: BLE001  (se reenvía al padre, que lo levanta)
+            respuesta = ("error", f"{type(e).__name__}: {e}")
+        try:
+            conn.send(respuesta)
+        except (EOFError, OSError):
+            return
 
 
 class ProcesadorLotes:
     """Procesos que calculan `recorridos_de_coches` repartiendo las líneas; cada uno carga el
     paquete y guarda su caché.
-    Usar como contexto (`with ProcesadorLotes(ruta, 2) as pl:`) o llamar `cerrar()`."""
+    Usar como contexto (`with ProcesadorLotes(ruta, 2) as pl:`) o llamar `cerrar()`.
 
-    def __init__(self, root, procesos: int = 2):
+    No puede colgarse: el pedido y la respuesta de cada proceso viajan en un hilo propio (el padre
+    nunca queda escribiendo un mensaje grande mientras el hijo escribe el suyo), el padre no
+    conserva el extremo del hijo (si el hijo muere, la lectura termina en vez de esperar) y todo
+    el lote tiene `timeout_s`. Si un proceso muere, falla o no responde a tiempo, se cierran todos,
+    se levanta `ErrorProcesador` y el próximo lote arranca procesos nuevos."""
+
+    def __init__(self, root, procesos: int = 2, timeout_s: float = TIMEOUT_LOTE_S):
         self.root = str(root)
         self.n = procesos
+        self.timeout_s = timeout_s
+        self._conns: list = []
+        self._procs: list = []
+        self._segs: dict[str, int] = {}
+        self._arrancar()
+
+    def _arrancar(self) -> None:
         ctx = mp.get_context("spawn")
-        self._conns, self._procs = [], []
-        for _ in range(procesos):
+        for _ in range(self.n):
             a, b = ctx.Pipe()
             p = ctx.Process(target=_trabajador, args=(b, self.root), daemon=True)
             p.start()
+            b.close()  # sin esto, si el hijo muere el padre no ve el fin de la conexión
             self._conns.append(a)
             self._procs.append(p)
         self._asignada: dict[str, int] = {}
-        self._carga = [0.0] * procesos
-        self._segs: dict[str, int] = {}
+        self._carga = [0.0] * self.n
+
+    def _tirar(self, hilos: list[threading.Thread] = ()) -> None:
+        for p in self._procs:
+            if p.is_alive():
+                p.terminate()
+        for p in self._procs:
+            p.join(timeout=5)
+            if p.is_alive():
+                p.kill()
+                p.join(timeout=5)
+        for h in hilos:  # terminan solos: sus conexiones se cortaron con los procesos
+            h.join(timeout=5)
+        for conn in self._conns:
+            with contextlib.suppress(OSError):
+                conn.close()
+        self._conns, self._procs = [], []
 
     def _costo(self, bundle, line: str, n: int) -> float:
         if line not in self._segs:
             self._segs[line] = sum(len(sh.ab_x) for sh in bundle.lines[line].values())
         return float(n * self._segs[line])
 
+    def _intercambiar(self, k: int, parte: list, salida: list) -> None:
+        try:
+            self._conns[k].send(("lote", parte))
+            salida[k] = self._conns[k].recv()
+        except BaseException as e:  # noqa: BLE001  (el hilo no puede perder el error)
+            salida[k] = ("falla", e)
+
+    def _esperar(self, partes: list[list[CocheLote]]) -> list:
+        salida: list = [None] * self.n
+        hilos = [
+            threading.Thread(target=self._intercambiar, args=(k, partes[k], salida), daemon=True)
+            for k in range(self.n)
+        ]
+        for h in hilos:
+            h.start()
+        limite = time.monotonic() + self.timeout_s
+        problema = None
+        while problema is None and any(h.is_alive() for h in hilos):
+            for h in hilos:
+                h.join(timeout=0.05)
+            for k, p in enumerate(self._procs):
+                if salida[k] is None and not p.is_alive():
+                    problema = f"el proceso {k} murió (código {p.exitcode})"
+                    break
+            else:
+                if time.monotonic() > limite:
+                    problema = f"los procesos no respondieron en {self.timeout_s:g} s"
+        if problema is None:
+            for k, r in enumerate(salida):
+                if r[0] == "falla":
+                    problema = f"falló la comunicación con el proceso {k}: {r[1]!r}"
+                elif r[0] == "error":
+                    problema = f"el proceso {k} falló: {r[1]}"
+                if problema:
+                    break
+        if problema is not None:
+            self._tirar(hilos)
+            raise ErrorProcesador(problema)
+        return [r[1] for r in salida]
+
     def recorridos(
         self, bundle: PR.Bundle, coches: list[CocheLote]
     ) -> dict[str, REC.RecorridoCoche]:
+        if not self._procs:
+            self._arrancar()
         por_linea: dict[str, list[CocheLote]] = {}
         for c in coches:
             if c.line in bundle.lines:
@@ -152,19 +250,18 @@ class ProcesadorLotes:
         partes: list[list[CocheLote]] = [[] for _ in range(self.n)]
         for ln, cs in por_linea.items():
             partes[self._asignada[ln]].extend(cs)
-        for conn, parte in zip(self._conns, partes, strict=True):
-            conn.send(parte)
         out: dict[str, REC.RecorridoCoche] = {}
-        for conn in self._conns:
-            out.update(conn.recv())
+        for parcial in self._esperar(partes):
+            out.update(parcial)
         return out
 
     def cerrar(self) -> None:
         for conn in self._conns:
-            with contextlib.suppress(BrokenPipeError, OSError):
+            with contextlib.suppress(OSError):
                 conn.send(None)
         for p in self._procs:
             p.join(timeout=10)
+        self._tirar()
 
     def __enter__(self):
         return self
