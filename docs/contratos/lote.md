@@ -85,6 +85,16 @@ Por eso: **`tlb = 3600` y `last_bus_found = 0` siempre**, igual que `start_unkno
 
 Alternativa descartada: mandar por coche la lista de pasos recientes por recorrido. Es historial con otro nombre y el costo medido no lo justifica. Si una medición posterior lo pide, es un campo nuevo, con versión nueva del contrato.
 
+### Último paso por parada — **[propuesta]**, no aprobada (medida en F1.7, 2026-11-30)
+
+Alternativa a "`tlb = 3600` y `last_bus_found = 0` siempre" (arriba): el lote trae, por línea, cuándo pasó por última vez algún coche por cada parada, y el teléfono arma `tlb` y `last_bus_found` sin guardar historial. No cambia nada de lo anterior hasta que el usuario la apruebe; si se aprueba, es un campo nuevo del documento de línea (la app ignora los campos que no conoce).
+
+- Campo `ultimosPasos` en `linea/<N>.json`: `{ "<shape_id>": [s, s, null, ...] }`, un valor por parada del recorrido, en el orden de las paradas del `lines/<N>.json` del `paquete` (`stops_m`). `s` es entero en **segundos antes de `snapshotTs`** en que pasó el último coche por la parada; `null` si ninguno pasó en la ventana de historial (20 min). Los recorridos sin paradas se omiten.
+- Regla: la de `last_bus` (`red.derivados.ultimos_pasos`, igual a `path_reference.last_bus`: 0 diferencias en 17.280 filas contra el original). Cuenta a **todos** los coches de la línea, el propio incluido, porque el teléfono no puede excluirlo. Falta definir cómo trata la app un paso que sea del propio coche (con el historial del caché eso se excluye; con este campo no se puede).
+- **Peso medido** (día hábil, 8:00, 129 líneas, 33.051 pares recorrido-parada, 31.412 con paso): JSON por línea p50 747 B, p95 2.353 B, máx 6.756 B (gzip 290 / 682 / 1.251 B); las 129 líneas juntas 132 KB (44 KB gzip) por lote. Son ≈ 4 B por parada en JSON y ≈ 1,3 B en gzip.
+- **Costo de calcularlo** (esta PC, un proceso, 129 líneas, con la caché de proyecciones del recorrido): 3,5 s por lote (p50; p95 3,7, máx 3,95), 3,46 s de CPU, además de los 5,0 s de la identificación de recorrido en un proceso. Detalle en `docs/historial.md`, «Identificación de recorrido por lote (F1.7)».
+- Decisión que pide: aprobar el campo (y subir la versión menor del contrato) o mantener `tlb = 3600` / `lbf = 0`. La medición del costo de no tenerlo con el export vigente sigue pendiente (F1.6).
+
 ## Respuesta de toda la flota (`flota.json`)
 
 Columnar, para que pese poco (hoy ≈ 600 KB sin comprimir con todas las columnas de la API; la de la v1 trae menos):
