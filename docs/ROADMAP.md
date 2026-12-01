@@ -174,9 +174,9 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F1.2 | `LABEL_LINE_MAP`, pendientes y su ciclo de resolución a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.3 | Recorridos, paradas y sus scripts a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.4 | Contrato de recorrido del coche | F0.2 | sin empezar |
-| F1.5 | Paquete Python `red` (asignación, sentido, carga, entradas del modelo, referencia de inferencia) e import desde `prediccion colectivos` | F0.4 | primera mitad hecha 2026-11-28 (paquete `red` en `bondi`, equivalencia exacta: 19.945 casos del fixture y replay del 2026-09-15, 0 diferencias; PR #1). Falta repuntar los imports de `prediccion colectivos` (coordinar con el usuario) |
+| F1.5 | Paquete Python `red` (asignación, sentido, carga, entradas del modelo, referencia de inferencia) e import desde `prediccion colectivos` | F0.4 | hecho 2026-11-28: paquete `red` (tag `red-v0.1.0`, PR #1) y `prediccion colectivos` importándolo, copias borradas; equivalencia de nivel 2 idéntica (17 parquets byte a byte, 19.945 casos del fixture). Detalle: `prediccion colectivos/experiments/mudanza_red/INFORME.md`. Pendiente menor: sacar las excepciones de ruff de los módulos movidos |
 | F1.6 | Export ONNX, fixture de paridad, validador y publicación del paquete en `red/paquete/` | F1.1, F1.5 (el fixture "dado el recorrido", F1.7) | sin empezar |
-| F1.7 | Servicio de identificación de recorrido v0: la asignación vigente en un contenedor | F1.4, F1.5 | sin empezar |
+| F1.7 | Servicio de identificación de recorrido v0: la asignación vigente en un contenedor | F1.4, F1.5 | hecho 2026-11-30 (rama `f1.7-estado`, último commit `627ac89`, tag `red-v0.2.0`): `procesar_lote` incremental y vectorizado, `ProcesadorLotes` con timeout y `ErrorProcesador` (un cuelgue con 2 procesos en la medición no se pudo reproducir; el código viejo no tenía timeout), enchufe de modelos de ramal (`red.ramal`), `python -m red.grabacion`, servicio HTTP e imagen probada en VMagente (265 MB, `--network none`, 81 MiB en reposo). Equivalencia 6 de 6 idéntica. Toda la flota, esta PC: 1 proceso p50 5,0 s / p95 5,3 s (≈ 10 s en un vCPU de VPS, justo en el tope); 2 procesos p50 2,8 s / p95 3,1 s (entra con margen con 2 vCPU); primer lote en frío 20–30 s. Detalle: `docs/historial.md` y `docs/specs/red-recorrido.md`. Pendiente: aprobar el campo `ultimosPasos` de `lote.md` ([propuesta]) y medir dentro del contenedor con límite de CPU (F2.2) |
 | F1.8 | Paquete nuevo sin reentrenar cuando cambian los recorridos | F1.6 | sin empezar |
 | F2.1 | Caché portado a `services/cache`: identificación de línea, recorrido, versión activa | F1.1, F1.7 | sin empezar |
 | F2.2 | Servidor pago, Cloudflare delante, despliegue automático | F2.1, ADR 0002 | sin empezar |
@@ -184,9 +184,9 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F2.4 | Monitoreo y alertas | F2.2 | sin empezar |
 | F2.5 | Feriados como archivo diario publicado por el caché | F2.1 | sin empezar |
 | F2.6 | Métricas de uso anónimas | F2.2 | sin empezar |
-| F2.7 | Términos de uso de las fuentes (API CABA, mapa base) | — | sin empezar |
+| F2.7 | Términos de uso de las fuentes (API CABA, mapa base) | — | ADR 0009 escrita 2026-11-30 como **propuesta**, en la rama `f2.7-terminos` (subida, `b2b63b1`): `docs/adr/0009-terminos-de-las-fuentes.md`. Falta que el usuario la apruebe y mandar la consulta escrita al GCBA (4 preguntas en la ADR). Propone pasar el mapa de Esri a un PMTiles propio del AMBA en R2 antes del primer usuario externo; contradice en parte la ADR 0005 |
 | F2.8 | Nombre, dominio e ícono definitivos | usuario | sin empezar |
-| F3.1 | Base de `apps/web`: Vite + TS + React + Tailwind + shadcn/ui, dos builds | F0.1, ADR 0001 | sin empezar |
+| F3.1 | Base de `apps/web`: Vite + TS + React + Tailwind + shadcn/ui, dos builds | F0.1, ADR 0001 | lista 2026-11-30 en la rama `f3.1-web` (subida, `79716b7`; `npm run check` en verde; mapa visto en el navegador); falta abrir el PR y que pase la CI. Decisiones tomadas sin ADR (builds por modo de Vite + alias, sin ESLint, insignia de prueba en `lab/`): `apps/web/CHECKPOINT.md` de esa rama |
 | F3.2 | `packages/core` en TS con paridad contra `red/` | F1.5, F1.6, F1.7 | sin empezar |
 | F3.3 | Sistema de diseño: tokens, modo oscuro, textos es-AR, lugar de avisos | F3.1 | sin empezar |
 | F3.4 | Pantalla de inicio | F3.3 | sin empezar |

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "red"
-version = "0.1.0"
+version = "0.2.0"
 description = "Reglas y referencia de inferencia de la red de bondi (asignación, sentido, recorridos, entradas del modelo)"
 requires-python = ">=3.13,<3.14"
 # Dependencias de ejecución. Todo import de `red` que no sea librería estándar ni `red` mismo
