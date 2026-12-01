@@ -176,3 +176,30 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 - Dentro del contenedor con límite de 1 vCPU, el tamaño de la imagen, el arranque y el pedido HTTP de extremo a extremo: el servicio `red/recorrido/` todavía no existe.
 - La CPU y la memoria del caché, y el ancho de banda con 3.000 usuarios.
 - El vCPU real de RackNerd: el factor es una estimación.
+
+## Identificación de recorrido por lote (F1.7) (2026-11-30)
+
+Medición de `red.lote.procesar_lote` con la flota completa, contra el tope de 10 s por lote de `recorrido.md`. Reemplaza el «~23 s por lote» de arriba (era el código original, coche por coche: 11,6 s en esta PC).
+
+**Cómo se midió.** Día hábil 2026-09-15 desde las 8:00, lote por minuto, historial de 20 min; 5 lotes de calentamiento descartados y 60 medidos. 8.247 coches del día, 129 líneas, 6.856–7.077 coches por lote (~7.000 con recorrido), 118.668 pings de historial en el primer lote. Esta PC (Ryzen 7 5800X3D), Python 3.13, numpy 2.3.3, paquete `path_v4_l1_s1_r20261126`. Corridas con `keep_awake.py`, sin otra carga pesada. Las dos corridas de procesos (1 y 2) son distintas, con el mismo día pickleado.
+
+| | 1 proceso | 2 procesos |
+|---|---|---|
+| Primer lote, en frío (caché vacía, paquete recién cargado) | 29,7 s | 20,6 s |
+| Lote en régimen, p50 / p95 / máx | 5,02 / 5,31 / 6,64 s | 2,80 / 3,10 / 4,29 s |
+| CPU por lote (suma de todos los procesos) | 4,95 s | 4,74 s |
+| Memoria (RSS) de los trabajadores | n/a (en el mismo proceso) | 161 y 163 MB |
+
+Con el `×2` a un vCPU de VPS (estimación del apartado anterior), contra el tope de 10 s:
+- **1 proceso: justo.** p50 ≈ 10,0 s, p95 ≈ 10,6 s, máx ≈ 13,3 s: **en el tope y a veces por encima**.
+- **2 procesos (2 vCPU): cabe con margen.** p50 ≈ 5,6 s, p95 ≈ 6,2 s, máx ≈ 8,6 s. Con un solo vCPU real, los 2 procesos no ayudan (la CPU total sigue siendo ~4,7 s por lote ≈ 9,5 s con el ×2).
+- El primer lote en frío (20–30 s, ×2 en el VPS) pasa el tope: ocurre al arrancar o al cargar un paquete y el caché tiene que tolerarlo (el timeout del servicio, `RED_TIMEOUT_LOTE_S`, es de 120 s por defecto).
+- Mejora contra el original: 11,6 s → 5,0 s con un proceso (proyección incremental y vectorizada); 2,8 s con dos.
+
+**`ultimos_pasos_linea`** (último paso de algún coche por cada parada, las 129 líneas, un proceso, con la caché de proyecciones): primer lote 28,0 s; en régimen p50 3,51 / p95 3,69 / máx 3,95 s; CPU 3,46 s por lote. Es un cálculo aparte del anterior (cada uno tiene su caché en la medición; en un servicio compartirían las proyecciones). Peso de la propuesta de campo `ultimosPasos` (`docs/contratos/lote.md`): 33.051 pares recorrido-parada, 31.412 con paso; JSON por línea p50 747 B, p95 2.353 B, máx 6.756 B, total 132.035 B; gzip 290 / 682 / 1.251 B y 44.290 B en total.
+
+**El cuelgue de `ProcesadorLotes` (primera medición con 2 procesos).** La primera corrida con 2 procesos y la flota completa no terminó en 68 minutos (un lote tardó 3.908 s según el registro; los trabajadores casi sin CPU). Con las 4 líneas de la equivalencia no ocurría.
+- No se logró reproducir el cuelgue con la flota completa: la medición final con el código nuevo (65 lotes con 2 procesos, máx 4,29 s) no se colgó; una corrida de diagnóstico con el código viejo anduvo 24 lotes normales y después murió un trabajador (con un temporizador de diagnóstico del propio test activo, que pudo causarlo), y un lote sintético de 7.000 coches con 17 pings (mensajes de ~4 MB) tampoco. La causa exacta del lote de 3.908 s queda sin confirmar.
+- Lo que sí se encontró en el código: el padre escribía los pedidos a todos los trabajadores y después leía las respuestas en orden, sin límite de tiempo, y conservaba abierto el extremo de la conexión del hijo. Cuando un trabajador moría (se vio uno morir en una corrida de diagnóstico a los ~90 s), el padre recibía un error crudo (`BrokenPipeError`/`EOFError`) en Windows; en Linux, al seguir abierto el extremo del hijo, la lectura se queda esperando para siempre (razonado, no probado en el contenedor).
+- Arreglo (`red.lote`): el pedido y la respuesta de cada trabajador viajan en un hilo propio; el padre cierra el extremo del hijo; todo el lote tiene `timeout_s` (120 s; variable `RED_TIMEOUT_LOTE_S` del servicio); un trabajador que muere, falla (el error se le manda al padre con su texto) o no responde hace que se cierren todos los procesos y se levante `ErrorProcesador`; el lote siguiente arranca procesos nuevos. El servicio contesta 500 con el mensaje.
+- Tests: lote de 7.000 coches con 17 pings en 2 procesos y timeout (igual al de 1 proceso); trabajador muerto, error claro sin esperar al timeout y recuperación en el lote siguiente; trabajadores que no responden a tiempo, error claro.
