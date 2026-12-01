@@ -4,9 +4,29 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite --mode producto",
+    "dev:lab": "vite --mode laboratorio",
+    "build:producto": "vite build --mode producto",
+    "build:laboratorio": "vite build --mode laboratorio",
+    "build": "npm run build:producto && npm run build:laboratorio",
     "e2e": "playwright test --pass-with-no-tests"
   },
   "devDependencies": {
-    "@playwright/test": "^1.50.0"
+    "@playwright/test": "^1.50.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "leaflet": "^1.9.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.2"
   }
 }

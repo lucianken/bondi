@@ -2,7 +2,12 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node"]
+    "types": ["node", "vite/client"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@lab-extensiones": ["./src/extensiones-vacias.ts"]
+    }
   },
-  "include": ["src", "lab", "e2e", "playwright.config.ts"]
+  "include": ["src", "lab", "test", "e2e", "vite.config.ts", "playwright.config.ts"]
 }
