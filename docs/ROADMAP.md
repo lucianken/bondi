@@ -176,7 +176,7 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F1.4 | Contrato de estado del coche | F0.2 | sin empezar |
 | F1.5 | Paquete Python `red` (asignación, sentido, carga, entradas del modelo, referencia de inferencia) e import desde `prediccion colectivos` | F0.4 | hecho 2026-11-28: paquete `red` (tag `red-v0.1.0`, PR #1) y `prediccion colectivos` importándolo, copias borradas; equivalencia de nivel 2 idéntica (17 parquets byte a byte, 19.945 casos del fixture). Detalle: `prediccion colectivos/experiments/mudanza_red/INFORME.md`. Pendiente menor: sacar las excepciones de ruff de los módulos movidos |
 | F1.6 | Export ONNX, fixture de paridad, validador y publicación del paquete en `red/paquete/` | F1.1, F1.5 (el fixture "dado el estado", F1.7) | sin empezar |
-| F1.7 | Servicio de estado v0: la asignación vigente en un contenedor | F1.4, F1.5 | en curso 2026-11-28 en la rama `f1.7-estado` (worktree `Dondeestaelbondi/bondi-f17`, sin push), con enchufe de modelos de ramal y renombre a «servicio de identificación de recorrido» (pedido del usuario); checkpoint al final de `docs/specs/red-estado.md` (o `red-recorrido.md`) de esa rama |
+| F1.7 | Servicio de estado v0: la asignación vigente en un contenedor | F1.4, F1.5 | en curso en la rama `f1.7-estado` (worktree `Dondeestaelbondi/bondi-f17`). 2026-11-30: imagen Docker construida y probada en VMagente (265 MB, responde a 1,4 s del arranque, funciona con `--network none`, 81 MiB en reposo; paquete sintético). Equivalencia y tiempo por lote en curso; checkpoint al final de `docs/specs/red-recorrido.md` de esa rama |
 | F1.8 | Paquete nuevo sin reentrenar cuando cambian los recorridos | F1.6 | sin empezar |
 | F2.1 | Caché portado a `services/cache`: identificación, estado, versión activa | F1.1, F1.7 | sin empezar |
 | F2.2 | Servidor pago, Cloudflare delante, despliegue automático | F2.1, ADR 0002 | sin empezar |
@@ -184,9 +184,9 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F2.4 | Monitoreo y alertas | F2.2 | sin empezar |
 | F2.5 | Feriados como archivo diario publicado por el caché | F2.1 | sin empezar |
 | F2.6 | Métricas de uso anónimas | F2.2 | sin empezar |
-| F2.7 | Términos de uso de las fuentes (API CABA, mapa base) | — | sin empezar |
+| F2.7 | Términos de uso de las fuentes (API CABA, mapa base) | — | en curso 2026-11-30 en la rama `f2.7-terminos` (worktree `Dondeestaelbondi/bondi-f27`); checkpoint al final de la ADR nueva en `docs/adr/` de esa rama |
 | F2.8 | Nombre, dominio e ícono definitivos | usuario | sin empezar |
-| F3.1 | Base de `apps/web`: Vite + TS + React + Tailwind + shadcn/ui, dos builds | F0.1, ADR 0001 | sin empezar |
+| F3.1 | Base de `apps/web`: Vite + TS + React + Tailwind + shadcn/ui, dos builds | F0.1, ADR 0001 | en curso 2026-11-30 en la rama `f3.1-web` (worktree `Dondeestaelbondi/bondi-f31`); checkpoint en `apps/web/CHECKPOINT.md` de esa rama |
 | F3.2 | `packages/core` en TS con paridad contra `red/` | F1.5, F1.6, F1.7 | sin empezar |
 | F3.3 | Sistema de diseño: tokens, modo oscuro, textos es-AR, lugar de avisos | F3.1 | sin empezar |
 | F3.4 | Pantalla de inicio | F3.3 | sin empezar |
