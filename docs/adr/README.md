@@ -28,6 +28,7 @@ Una ADR registra una decisión de arquitectura de `bondi`: el problema, qué se 
 | [0006](0006-estado-del-coche.md) | Estado del coche (asignación y ramal) | aprobada con un cambio (2026-11-27) |
 | [0007](0007-geocodificador.md) | Geocodificador | aprobada como dirección; detalle en F7 (2026-11-27) |
 | [0008](0008-producto-y-laboratorio.md) | Producto y laboratorio | aprobada (2026-11-27) |
+| [0009](0009-terminos-de-las-fuentes.md) | Términos de uso de las fuentes | propuesta (2026-11-30) |
 
 ## Plantilla
 
