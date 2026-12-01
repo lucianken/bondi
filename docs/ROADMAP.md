@@ -184,7 +184,7 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F2.4 | Monitoreo y alertas | F2.2 | sin empezar |
 | F2.5 | Feriados como archivo diario publicado por el caché | F2.1 | sin empezar |
 | F2.6 | Métricas de uso anónimas | F2.2 | sin empezar |
-| F2.7 | Términos de uso de las fuentes (API CABA, mapa base) | — | en curso 2026-11-30 en la rama `f2.7-terminos` (worktree `Dondeestaelbondi/bondi-f27`); checkpoint al final de la ADR nueva en `docs/adr/` de esa rama |
+| F2.7 | Términos de uso de las fuentes (API CABA, mapa base) | — | ADR 0009 escrita 2026-11-30 como **propuesta**, en la rama `f2.7-terminos` (subida, `b2b63b1`): `docs/adr/0009-terminos-de-las-fuentes.md`. Falta que el usuario la apruebe y mandar la consulta escrita al GCBA (4 preguntas en la ADR). Propone pasar el mapa de Esri a un PMTiles propio del AMBA en R2 antes del primer usuario externo; contradice en parte la ADR 0005 |
 | F2.8 | Nombre, dominio e ícono definitivos | usuario | sin empezar |
 | F3.1 | Base de `apps/web`: Vite + TS + React + Tailwind + shadcn/ui, dos builds | F0.1, ADR 0001 | lista 2026-11-30 en la rama `f3.1-web` (subida, `79716b7`; `npm run check` en verde; mapa visto en el navegador); falta abrir el PR y que pase la CI. Decisiones tomadas sin ADR (builds por modo de Vite + alias, sin ESLint, insignia de prueba en `lab/`): `apps/web/CHECKPOINT.md` de esa rama |
 | F3.2 | `packages/core` en TS con paridad contra `red/` | F1.5, F1.6, F1.7 | sin empezar |
