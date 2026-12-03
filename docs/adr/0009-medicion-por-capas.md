@@ -28,9 +28,7 @@ Cada parte se mide sola, con su propia vara, y ninguna vara usa la presentación
 - El destino del usuario no necesita una métrica propia: un coche que pasa por una parada del tramo exclusivo del ramal R es un coche que «te lleva» a un destino de R; la capa 1 lo mide en esas paradas.
 - Intervalos: bootstrap por cluster línea → día → parada, pareado entre variantes.
 
-**Capa 2 — ETA** (modelo ONNX).
-- La vara del modelo de ARQUITECTURA §5 (`eval_seen` / `eval_heldout`, banda de ETA real 3–7 min: MAE y % llega antes > 60 s) sin cambios.
-- En el replay, sobre los coches que pasan: error por banda de **ETA anunciado** (0–3, 3–7, 7–15 min), con **% que llega antes de lo anunciado > 60 s** como cifra titular (el error grave) y MAE y sesgo.
+**Capa 2 — ETA** (modelo ONNX). La vara del modelo de ARQUITECTURA §5 (`eval_seen` / `eval_heldout`, banda de ETA real 3–7 min: MAE y % que llega antes de lo anunciado > 60 s), sin cambios. Mide el ETA de cada coche por su propio recorrido real, así que no depende de la identificación ni de la presentación.
 
 **Capa 3 — Presentación** (`packages/core` y la app).
 - Se mide con el código real de la app, en un replay del laboratorio, tomando las capas 1 y 2 como entrada. Nunca con una copia de la presentación dentro de la investigación.
