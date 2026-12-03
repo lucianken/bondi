@@ -18,7 +18,7 @@ recorrido: { candidatos: [ { shape_id, p, sentido, d_m }, ... ], version: 1, dia
 |---|---|---|---|---|
 | `candidatos` | objeto[] | — | no | Recorridos del paquete activo que el coche puede estar haciendo. Vacío = el servicio evaluó al coche y no tiene ninguno (fuera del recorrido, sin sentido, sin `ts`). Ordenados por `p` descendente y, a igual `p`, por `shape_id` ascendente (comparación numérica). |
 | `candidatos[].shape_id` | string | — | no | `id` de un recorrido de `recorridos/<línea>.json` del `paquete` del lote. Siempre de la línea del coche. |
-| `candidatos[].p` | número | `(0, 1]`, 3 decimales | no | Probabilidad de que el coche esté haciendo ese recorrido. Los `p` de un coche suman 1 (con redondeo). |
+| `candidatos[].p` | número | `(0, 1]`, 3 decimales | no | Probabilidad de que el coche esté haciendo ese recorrido hacia adelante. Los `p` de un coche suman ≤ 1 (con redondeo); el resto, 1 − Σ p, es la probabilidad de que no haga ninguno (quieto en la cabecera, viaje que se corta, fuera de servicio) (ADR 0009). v0 suma 1. |
 | `candidatos[].sentido` | `"adelante"` \| `"sin_confirmar"` | — | no | Ver "Valores de `sentido`". |
 | `candidatos[].d_m` | número | metros, 1 decimal | no | Posición del coche medida desde el inicio del recorrido: proyección del último ping sobre el recorrido. |
 | `version` | entero | — | no | Versión de este contrato (`1`). **[propuesta]** No es la versión de las reglas del servicio (esa va en `diag.servicio`). |

@@ -65,7 +65,7 @@ Se definen y versionan en `bondi/docs/contratos/`. Cada contrato tiene número d
    - recorridos y paradas, índice de paradas compartidas, catálogo de líneas (colores, agencias, `officialRef`);
    - modelo ONNX y sus archivos por línea (recorridos, celdas, `stops_m`), con la versión de las entradas del modelo;
    - parámetros que el teléfono necesita para ubicar el punto del usuario (tolerancias de ajuste al recorrido y de parada);
-   - calidad por línea como dato (MAE del próximo coche, % de bondis fantasma y no anunciados de la vara de producto, aviso `quality`/`qualityNote`).
+   - calidad por línea como dato (bondi fantasma y bondi no anunciado de la capa 1, ADR 0009; aviso `quality`/`qualityNote`, provisorio hasta medir con la capa 1).
 
    Los recorridos que dibuja la app, los que usa el servicio de identificación de recorrido para asignar y los del modelo son **los mismos archivos del mismo paquete**. No existen "los recorridos de la app" y "los del modelo" por separado. (Motivo, 2026-11-25/27: con los desvíos del Trambus, los recorridos de dibujo de la 42 se rehicieron y los del modelo de v4 siguieron siendo los viejos; la app dibujaba el recorrido correcto y decía que no venía ningún coche, porque los coches quedaban fuera del recorrido del modelo. Se arregló reexportando el modelo a mano.)
 

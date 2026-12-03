@@ -28,7 +28,7 @@ App de predicción de colectivos de Buenos Aires (PWA instalable en iOS, TWA en 
 ## Índice
 
 - `docs/ROADMAP.md`: documento rector (objetivo, qué vive dónde, contratos, fases, tabla de estado). Su sección "Transición" dice cómo conviven `bondi`, `proyectoconsola` y `prediccion colectivos` hasta el corte.
-- `docs/adr/`: 0001-frontend, 0002-servidor, 0003-limites-y-paquete, 0004-android, 0005-mapa-base, 0006-identificacion-de-recorrido, 0007-geocodificador, 0008-producto-y-laboratorio.
+- `docs/adr/`: 0001-frontend, 0002-servidor, 0003-limites-y-paquete, 0004-android, 0005-mapa-base, 0006-identificacion-de-recorrido, 0007-geocodificador, 0008-producto-y-laboratorio, 0009-medicion-por-capas.
 - `docs/specs/`: comportamiento de cada módulo de la app (lo llena F0.3).
 - `docs/contratos/`: paquete de datos, lote del caché, recorrido del coche, inferencia.
 - `docs/porte.md`: inventario de lo que se porta desde `proyectoconsola` y `prediccion colectivos`.

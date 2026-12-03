@@ -137,17 +137,18 @@ Los parámetros de la **asignación del coche** (`history_window_s`, `direction_
 Calidad por línea y habilitación. Es la lista que hoy es `enabledLines` de `prediccion.json`.
 
 ```
-{ "lineas": { "<línea>": { "habilitada": true, "calidad": "baja", "nota": "motivo medido", "mae_proximo_s": 94, "fantasma_pct": 12.5, "no_anunciado_pct": 8.0 } } }
+{ "lineas": { "<línea>": { "habilitada": true, "calidad": "baja", "nota": "motivo medido", "fantasma_pct": 12.5, "no_anunciado_pct": 8.0 } } }
 ```
 
 | Campo | Tipo | Opcional | Significado |
 |---|---|---|---|
 | `habilitada` | booleano | no | Se predice solo si es `true` y la línea está en `modelo/manifest.json` `lines` (estados `habilitada`, `no_habilitada`, `sin_modelo`: ver `docs/specs/prediccion.md`). Cambiar de modelo no habilita líneas. |
-| `calidad` | `"baja"` | sí | Aviso de calidad (hoy `quality`). Ausente = sin aviso. La línea predice igual. |
-| `nota` | string | sí | Motivo medido, sin punto final (hoy `qualityNote`). Obligatorio si hay `calidad`. |
-| `mae_proximo_s` | número (s) | sí | MAE del próximo coche en la banda de producto. **[a definir]** Hoy no hay dato publicable por línea en `prediccion.json`: el paquete v0 no lo trae. Lo llena F1.6 desde la vara de producto (ARQUITECTURA §5). El motor de destino (F7) lo pondera. |
-| `fantasma_pct` | número (%) | sí | % de bondis fantasma (anunciado que no pasa) de la vara de producto. Ídem, **[a definir]**. |
-| `no_anunciado_pct` | número (%) | sí | % de bondis no anunciados. Ídem, **[a definir]**. |
+| `calidad` | `"baja"` | sí | Aviso de calidad (hoy `quality`). Ausente = sin aviso. La línea predice igual. **Provisorio** (ADR 0009): los avisos vigentes se decidieron con el MAE del próximo coche, que ya no se usa; se revisan con la capa 1. |
+| `nota` | string | sí | Motivo medido, sin punto final (hoy `qualityNote`). Obligatorio si hay `calidad`. Provisorio, como `calidad`. |
+| `fantasma_pct` | número (%) | sí | Bondi fantasma de la capa 1 de la línea (ADR 0009, ARQUITECTURA §5 de `prediccion colectivos`). **[a definir]**: el paquete v0 no lo trae; lo llena F1.6 cuando exista la vara. El motor de destino (F7) lo pondera. |
+| `no_anunciado_pct` | número (%) | sí | Bondi no anunciado de la capa 1 de la línea. Ídem, **[a definir]**. |
+
+El campo `mae_proximo_s` (MAE del próximo coche de la vara de producto) se quitó el 2026-12-03 (ADR 0009); ningún paquete lo trajo.
 
 Una línea del modelo ausente de `calidad.json` es `no_habilitada`. La lista de habilitadas del paquete v0 son las 118 de `enabledLines`.
 
@@ -214,7 +215,7 @@ El paquete v0 se arma a mano con lo que existe hoy (F1.1), antes de que exista `
 | `catalogo.json` | `color` de `proyectoconsola/data/line_shapes/<línea>.json`, `shortNames` de `data/line_shapes/index.json`, agencias de `LABEL_LINE_MAP.json` (`lines[<línea>].agencies`, vigentes a la fecha de armado) | Se arma. La forma de calcular las agencias vigentes es la de `lib/agencies.js`/`js/labelLineMapUtil.js`. |
 | `label_line_map.json` | `proyectoconsola/LABEL_LINE_MAP.json` (versión 3) | Se copia. |
 | `parametros.json` | `assignment` y `constants` del manifest del modelo; `CABA_TS_OFFSET_S` de `proyectoconsola/public/prediccion/core.js`; `maxPingAgeS` de `prediccion.json` | Se arma con los valores de la tabla de arriba. |
-| `calidad.json` | `enabledLines` (con `quality` y `qualityNote`) de `proyectoconsola/public/config/prediccion.json` | `line` → clave; `quality` → `calidad`; `qualityNote` → `nota`; `habilitada: true`. Las líneas del modelo no habilitadas (61, 88, 49, 97, 119, 153, 154, 163, 185, 193, 164) van con `habilitada: false`. Sin `mae_proximo_s`, `fantasma_pct`, `no_anunciado_pct`. |
+| `calidad.json` | `enabledLines` (con `quality` y `qualityNote`) de `proyectoconsola/public/config/prediccion.json` | `line` → clave; `quality` → `calidad`; `qualityNote` → `nota`; `habilitada: true`. Las líneas del modelo no habilitadas (61, 88, 49, 97, 119, 153, 154, 163, 185, 193, 164) van con `habilitada: false`. Sin `fantasma_pct` ni `no_anunciado_pct`. |
 
 Lo que **no** entra en el paquete: `ROUTE_AGENCY_MAP*.json`, `ramal_cuandosubo.json` y todo lo de CuandoSubo; `pending_label_work.json`; los volcados de OSM (`data/osm/`); los modelos anteriores.
 
