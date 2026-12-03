@@ -18,7 +18,7 @@ Cada parte se mide sola, con su propia vara, y ninguna vara usa la presentación
 
 **Capa 1 — Identificación de recorrido** (`red/recorrido`; la vara vive en `prediccion colectivos`, que tiene la verdad ex post).
 - Unidad: (coche con ping vigente, parada adelante en alguno de sus candidatos, instante t). P = suma de las `p` de los candidatos que sirven la parada. Verdad y = el coche cruza firme la parada en (t, t + 40 min]; «ya pasó» cuenta como y = 0; los no verificables se excluyen y se informa cuántos.
-- Conjunto principal: pares con ETA del modelo a la parada ≤ 15 min (el rango en que el usuario decide); 15–40 min se informa aparte.
+- Conjunto principal: pares con ETA a la parada entre 2 y 15 min (el rango en que el usuario decide), con ETA = ETA del modelo − antigüedad del ping, sin la corrección provisoria del reloj de CABA (`CABA_TS_OFFSET_S`); 15–40 min se informa aparte. Debajo de 2 min («ahora» / llegando, incluido el coche que ya pasó dentro de la resolución del dato) se informa aparte y no cuenta como bondi fantasma ni como no anunciado (cambio del 2026-12-03, con la ADR ya aprobada, decisión del usuario).
 - Métricas titulares:
   1. **Bondi fantasma** = Σ P·(1 − y) / Σ P: parte de la probabilidad informada que va a pasos que no ocurren.
   2. **Bondi no anunciado** = Σ (1 − P)·y / Σ y: parte de los pasos reales a los que se les dio probabilidad de no pasar.
