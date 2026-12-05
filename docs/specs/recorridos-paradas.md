@@ -4,7 +4,7 @@ Parte: **producto** y **laboratorio** (datos del paquete; fuente en `red/datos/l
 
 ## Formato
 
-- Un archivo por línea (129 líneas, 646 ramales, ~16 MB en total; el mayor 0,78 MB) más un `index.json` (`{lines: {N: {ramales, shortNames}}}`).
+- Un archivo por línea (129 líneas, 652 ramales, ~16 MB en total; el mayor 0,78 MB) más un `index.json` (`{lines: {N: {ramales, shortNames}}}`).
 - Por línea: `{color, ramales: [{name, shortName, shapeId, points, stops}]}`. El `color` viene como nombre (`red`) o hex sin `#`; se normaliza a `#rrggbb`. Línea sin recorridos: 404 en el origen; la app muestra "No hay recorrido cargado para esta línea".
 - `shapeId` = id de la relación OSM. `stops[].id` = id del nodo OSM (`n3343147508`).
 - Las paradas salen de `ramales[].stops` (deduplicadas por `id` en el cliente).
@@ -25,7 +25,7 @@ Una línea aparece una vez por parada; nunca la propia. Test de referencia: `par
 
 ## `officialRef`
 
-- Cada ramal puede traer `officialRef` (string): el tag `official_ref` real de la relación OSM; ausente si no lo tiene. Hoy 184 de 646 ramales (todos los de las 27 líneas de CABA). Ejemplos: 39 → 39A/B/C; 151 → 151A/B; 8 → 8D, 8A, 8B, 8G, 8F, sin `officialRef` para 8SLJ; 168 y 160 sin.
+- Cada ramal puede traer `officialRef` (string): el tag `official_ref` real de la relación OSM; ausente si no lo tiene. Hoy 184 de 652 ramales (todos los de las 27 líneas de CABA salvo 132ME, 47C y 47NO). Es etiqueta, no filtro: un recorrido sin `official_ref` que los coches hacen queda en los datos (historial, 2026-12-05). Ejemplos: 39 → 39A/B/C; 151 → 151A/B; 8 → 8D, 8A, 8B, 8G, 8F, sin `officialRef` para 8SLJ; 168 y 160 sin.
 - Se genera con `node scripts/build_official_ref.js [volcado.json]` (por defecto `data/osm/official_ref_2026-11-26.json`; idempotente; lógica pura probada en `official_ref.test.js`; no toca `index.json`).
 - Regenerar cuando se carguen más `official_ref` en OSM: bajar un volcado nuevo con la consulta de Overpass (relaciones `route=bus` del bbox AMBA, solo tags), guardarlo como `data/osm/official_ref_<fecha>.json` y correr el script con él; revisar que el diff solo agregue o quite `officialRef`:
   ```

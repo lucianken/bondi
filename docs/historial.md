@@ -38,12 +38,13 @@ Hechos fechados que explican el porqué de decisiones de comportamiento, agrupad
 
 - **2026-11-24:** fila siempre en dos renglones, sin corchetes; regla de destino con prioridad de `csDestino` (salió después, ver `no-portado.md`) y destino del `name` OSM; chip por `officialRef`.
 - **2026-11-24, "ahora".** Reemplazó a "llegando" y "llegando o recién pasó": una sola palabra para "está en tu parada, acaba de pasar o está por pasar".
-- **2026-11-24, `officialRef`.** Primer volcado de Overpass: 1.881 relaciones, 211 con el tag. Al 2026-11-26: 184 de 646 ramales, todos los de las 27 líneas de CABA.
+- **2026-11-24, `officialRef`.** Primer volcado de Overpass: 1.881 relaciones, 211 con el tag. Al 2026-11-26: 184 de 646 ramales, todos los de las 27 líneas de CABA. Al 2026-12-05: 184 de 652 (vuelven 132ME, 47C y 47NO, sin el tag).
 
 ## Recorridos y paradas (`recorridos-paradas.md`)
 
 - **2026-11-23, paradas compartidas.** Medido sobre las 129 líneas: 18.594 pares (línea, parada); 11.087 (60 %) comparten id con otra línea (4.603 ids compartidos); 1.813 tienen además otra parada de otra línea a ≤ 10 m con id distinto (3.204 pares; 660 de ellas solo por cercanía, sin id compartido); 11.747 quedan cubiertas por alguna de las dos reglas. El respaldo por 10 m fue decisión explícita del usuario.
-- **2026-11-26, recorridos de CABA.** Las 27 líneas de CABA se rehicieron desde OSM (todos los recorridos con `official_ref`; los que no lo tienen se descartan). Respaldo previo: `data/backup_line_shapes_2026-11-26/`. Historial: `data/CHANGELOG_RECORRIDOS.md`.
+- **2026-11-26, recorridos de CABA.** Las 27 líneas de CABA se rehicieron desde OSM (todos los recorridos con `official_ref`; los que no lo tienen se descartan; **revertido el 2026-12-05**, ver abajo). Respaldo previo: `data/backup_line_shapes_2026-11-26/`. Historial: `data/CHANGELOG_RECORRIDOS.md`.
+- **2026-12-05, `official_ref` es etiqueta, no filtro** (decisión del usuario). Se revierte la regla del 2026-11-26: un recorrido que los coches hacen queda en `line_shapes` aunque no tenga `official_ref`. Vuelven 132ME (10768848, 10768850) y 47C/47NO (3075311, 4119935, 19912253, 19912254): 652 ramales. Motivo: 132ME lo sigue haciendo parte de los coches del 132B (~9 % de las idas); la 47 empeoró al sacar sus 4 recorridos (MAE del próximo coche 3–7 min 68 → 207 s; `prediccion colectivos/RESULTADOS.md`, «Recorridos nuevos en las líneas que más cambiaron»). Modelo reexportado sin reentrenar: `path_v4_l1_s1_r20261205`. Detalle: `data/CHANGELOG_RECORRIDOS.md`, 2026-12-05.
 
 ## Pantalla de línea (`linea.md`)
 

@@ -118,7 +118,7 @@ Nota: `data/backup_line_shapes_2026-11-26/` existe en la carpeta pero no está v
 | `public/models/path_v2c_l1_s1/` (14 archivos) | modelo v2c, 12 líneas | `no portar` | — | F1.1 | el paquete v0 sale del export de `prediccion colectivos/data/ml/export/` |
 | `public/models/path_v3_l1_s1/` (50 archivos) | modelo v3, 48 líneas | `no portar` | — | F1.1 | ídem |
 | `public/models/path_v4_l1_s1/` (131 archivos) | modelo v4 con los shapes del entrenamiento | `no portar` | — | F1.1 | ídem |
-| `public/models/path_v4_l1_s1_r20261126/` (131 archivos) | modelo en producción (reexportado con los recorridos del 2026-11-26) | `no portar` | — | F1.1 | el `.onnx` es idéntico al de `prediccion colectivos/data/ml/export/path_v4_l1_s1_r20261126/`. La fuente del paquete v0 es ese export |
+| `public/models/path_v4_l1_s1_r20261205/` (131 archivos) | modelo en producción desde 2026-12-05 (reexportado con los recorridos del 2026-12-05; antes `path_v4_l1_s1_r20261126`, 2026-11-27 → 2026-12-05) | `no portar` | — | F1.1 | el `.onnx` es idéntico al de `prediccion colectivos/data/ml/export/path_v4_l1_s1_r20261205/`. La fuente del paquete v0 es ese export |
 | `public/data/paradas/{N}.json` (129 archivos) | índice de paradas compartidas por línea (generado) | `no portar` | — | F1.1, F1.3 | derivado de `line_shapes`: lo regenera el armado con `build_paradas_compartidas.js` y viaja en el paquete |
 
 ### 1.4 `lib/`, `js/`, `api/`

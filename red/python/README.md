@@ -122,7 +122,7 @@ y se corre sobre el día, desde la raíz de `prediccion colectivos` (para que im
 
 ```
 python -m red.grabacion --grabacion Z:/grabaciones/2026-09-15.ndjson.gz \
-    --paquete data/ml/export/path_v4_l1_s1_r20261126 --label-map LABEL_LINE_MAP.json \
+    --paquete data/ml/export/path_v4_l1_s1_r20261205 --label-map LABEL_LINE_MAP.json \
     --identificador "experiments.servicio_recorrido.prior:PriorCabecera=2026-09-15|data/ml/replay/prior|token" \
     --salida data/ml/replay/recorrido/2026-09-15_prior_token.parquet --procesos 2
 ```
