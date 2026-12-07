@@ -17,7 +17,7 @@ Parte: **producto** y **laboratorio** (datos del paquete; fuente en `red/datos/l
 - `line_shapes` = base OSM + capa propia: recorridos que la calle hace y OSM no tiene (fraccionados, faltantes, correcciones), uno por archivo en `proyectoconsola/data/recorridos_propios/<línea>/<id>.json` hasta el corte (F1.3), con id `propio_…`, evidencia oficial y medida, vigencia por fecha y relación OSM madre. Formato, compatibilización con OSM y reglas: ADR 0010.
 - Mismo esquema que un ramal de OSM (`{name, shortName, officialRef?, shapeId, points, stops}`); `officialRef` es la designación oficial declarada en el archivo propio. Las paradas son un tramo ordenado de la relación madre (por id de nodo, nunca por cercanía) más las declaradas en el archivo con su fuente.
 - Armado: `node scripts/armar_recorridos.js --salida <dir>` (en un directorio aparte) o `--escribir` (reescribe `data/line_shapes/`, corre `build_line_shapes_index.js` y deja la huella en `data/recorridos_propios/armado.json`). Valida esquema, ids únicos y paradas en orden sobre la geometría; un conflicto con la relación madre (paradas o geometría del tramo usado cambiadas, madre ausente) no deja escribir; un recorrido de OSM con el mismo trazado se informa como candidato a `en_osm`. `build_official_ref.js` no toca los ramales `propio_*`.
-- Un propio entra a `line_shapes` solo junto con el reexport del modelo. Hoy: 34A (`propio_34A_ida` Liniers → Palermo, `propio_34A_vuelta` Palermo → Liniers), desde 2026-12-07.
+- Un propio entra a `line_shapes` solo junto con el reexport del modelo. Hoy: 34A (`propio_34A_ida` Liniers → Palermo, `propio_34A_vuelta` Palermo → Liniers), desde 2026-12-07 con el modelo `path_v4_l1_s1_r20261207`.
 
 ## Paradas compartidas
 

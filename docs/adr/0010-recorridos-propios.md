@@ -1,6 +1,6 @@
 # 0010. Recorridos: base OSM más una capa propia, con vigencias por fecha
 
-**Estado: propuesta (2026-12-07), pendiente de aprobación del usuario.** La dirección (OSM como fuente primaria con una capa propia encima) es decisión del usuario del 2026-12-07; el primer caso, el 34A, está en producción desde el 2026-12-07 (`proyectoconsola` 271866e, modelo `path_v4_l1_s1_r20261207`) por decisión del usuario, con este diseño.
+**Estado: propuesta (2026-12-07), pendiente de aprobación del usuario.** La dirección (OSM como fuente primaria con una capa propia encima) es decisión del usuario del 2026-12-07; el primer caso, el 34A, se activó el 2026-12-07 por decisión del usuario, con este diseño: recorridos en `proyectoconsola` 271866e y modelo `path_v4_l1_s1_r20261207` activo en 28b051d (llega a producción con el push de `proyectoconsola`).
 
 ## Contexto
 
