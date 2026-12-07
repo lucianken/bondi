@@ -29,6 +29,7 @@ Una ADR registra una decisión de arquitectura de `bondi`: el problema, qué se 
 | [0007](0007-geocodificador.md) | Geocodificador | aprobada como dirección; detalle en F7 (2026-11-27) |
 | [0008](0008-producto-y-laboratorio.md) | Producto y laboratorio | aprobada (2026-11-27) |
 | [0009](0009-medicion-por-capas.md) | Medición por capas: identificación, ETA y presentación | aprobada (2026-12-03) |
+| [0010](0010-recorridos-propios.md) | Recorridos: base OSM más una capa propia, con vigencias por fecha | propuesta (2026-12-07) |
 
 ## Plantilla
 
