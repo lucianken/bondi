@@ -1,4 +1,4 @@
-# 0009. Términos de uso de las fuentes
+# 0011. Términos de uso de las fuentes
 
 **Estado: propuesta (2026-11-30), pendiente de aprobación del usuario**
 
