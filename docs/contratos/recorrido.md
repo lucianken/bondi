@@ -97,10 +97,10 @@ Cuerpo JSON (gzip permitido):
 |---|---|
 | `paquete` | Paquete con el que se identificó el lote. El servicio calcula con ese paquete; si no lo tiene cargado, responde `409` y el caché lo trata como "no respondió". |
 | `coches` | Los coches del lote con línea resuelta (los sin línea no se mandan). Es toda la flota del lote, no solo una línea: el servicio la necesita completa para versiones futuras (prior de ramal). |
-| `historial` | Por coche, sus pings ordenados por `ts` (los mismos del anillo del caché): al menos 20 min, o más si el servicio lo pide. Formato `[ts, lat, lon, speedKmh]` (el de `Prediccion.record`). Incluye el ping actual. |
+| `historial` | Por coche, sus pings ordenados por `ts` (los mismos del anillo del caché): **4 h** (decisión del usuario, 2026-12-08, para el filtro de ramal; la regla de sentido sigue usando 15 min). Formato `[ts, lat, lon, speedKmh]` (el de `Prediccion.record`). Incluye el ping actual. |
 | `diag` | Si el servicio incluye `diag` en cada `recorrido`. |
 
-Es **sin estado**: cada pedido lleva todo. **[propuesta]** Alternativa descartada: mandar solo el ping nuevo y que el servicio mantenga su historial; obliga a sincronizar dos copias, y al reiniciar el servicio se pierde el historial de 20 min. Costo de la propuesta: ≈ miles de coches × ≈ 20+ pings por lote por red interna (del orden de varios MB sin comprimir por lote; **[a definir]** medirlo en F1.7; con gzip en un Compose local es despreciable frente a los 60 s).
+Es **sin estado**: cada pedido lleva todo. **[propuesta]** Alternativa descartada: mandar solo el ping nuevo y que el servicio mantenga su historial; obliga a sincronizar dos copias, y al reiniciar el servicio se pierde el historial de 4 h. Costo de la propuesta: ≈ miles de coches × ≈ 240 pings por lote (4 h; antes ≈ 20+ con 20 min) por red interna (del orden de varios MB sin comprimir por lote; **[a definir]** medirlo en F1.7; con gzip en un Compose local es despreciable frente a los 60 s).
 
 ### Respuesta: `200`
 

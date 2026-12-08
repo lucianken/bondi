@@ -32,7 +32,7 @@ Al abrir, en paralelo, `flota.json` una vez y `linea/<N>.json` de las favoritas 
 
 ## Sin historial en la app
 
-El lote no trae historial de pings. El servidor guarda el historial de cada coche (al menos 20 min; más si el servicio de identificación de recorrido lo necesita) y lo procesa ahí. La app usa, por coche, el último ping, el `recorrido` y los derivados ya calculados (rumbo, velocidad observada sobre el recorrido); no guarda posiciones anteriores ni en memoria ni en `localStorage`. Con una sola descarga la app tiene todo para predecir: no hay "primer minuto ciego" del lado de la app. `snapshotTs` de cada coche = `snapshotTs` de la respuesta (máximo `ts` del lote) → `ts_age_s` como en entrenamiento.
+El lote no trae historial de pings. El servidor guarda el historial de cada coche (**4 h**, decisión del usuario del 2026-12-08: el filtro de ramal usa la memoria del viaje anterior, con 2 h recupera el 61 % de su ganancia y con 4 h el 72 %; antes «al menos 20 min») y lo procesa ahí. La app usa, por coche, el último ping, el `recorrido` y los derivados ya calculados (rumbo, velocidad observada sobre el recorrido); no guarda posiciones anteriores ni en memoria ni en `localStorage`. Con una sola descarga la app tiene todo para predecir: no hay "primer minuto ciego" del lado de la app. `snapshotTs` de cada coche = `snapshotTs` de la respuesta (máximo `ts` del lote) → `ts_age_s` como en entrenamiento.
 
 ## Campos del coche
 

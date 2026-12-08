@@ -14,7 +14,7 @@ Hoy esa asignación corre en el teléfono: `core.js` porta `geo_assign.py` y la 
 
 ## Decisión
 
-- Un **servicio de identificación de recorrido** en `red/recorrido/`, contenedor que corre junto al caché. Importa el paquete `red`. El caché le pasa cada lote por HTTP interno (con el historial de 20 min y la flota); él devuelve el `recorrido` por coche, y el caché lo adjunta antes de publicar.
+- Un **servicio de identificación de recorrido** en `red/recorrido/`, contenedor que corre junto al caché. Importa el paquete `red`. El caché le pasa cada lote por HTTP interno (con el historial de 4 h y la flota; ventana fijada por decisión del usuario, 2026-12-08); él devuelve el `recorrido` por coche, y el caché lo adjunta antes de publicar.
 - Forma del recorrido (contrato 3): `recorrido: { candidatos: [{ shape_id, p, sentido, d_m }], version }`. Por dentro puede ser el juego de reglas de hoy, un prior de ramal o un modelo: la app no lo sabe.
 - Versión v0 (F1.7): la asignación vigente tal cual (`geo_assign.py` + `trailing_run`), con `p` = 1/n entre los compatibles con sentido conocido. El producto arranca con la calidad actual, sin el parche de CuandoSubo.
 - En el teléfono queda solo lo que depende del punto del usuario: ubicar el punto sobre los recorridos, el ETA con el ONNX para cada candidato, agrupar y presentar según `p` y `sentido`.
@@ -38,7 +38,7 @@ F1.4, F1.7, F2.1, F3.2, F3.6, F3.8 (panel de diagnóstico), F7.3.
 
 ## Cambio al aprobar (decisión del usuario, 2026-11-27)
 
-**La app no recibe historial.** El historial de cada coche (20 min, o más si el servicio de identificación de recorrido lo necesita para el ramal) es procesamiento del servidor y no viaja a la app. Por coche, el lote trae solo:
+**La app no recibe historial.** El historial de cada coche (4 h desde la decisión del usuario del 2026-12-08, para la memoria del ramal del viaje anterior; antes 20 min) es procesamiento del servidor y no viaja a la app. Por coche, el lote trae solo:
 - el último ping y los datos que ya usa la app (`id`, `interno`, `plate`, `lat`, `lon`, `ts`, `snapshotTs`, `speedKmh`, `agency`);
 - el `recorrido` (candidatos con `p`, `sentido`, `d_m`);
 - lo que la app hoy deriva del historial, ya calculado en el servidor: rumbo del coche (flechita) y velocidad observada sobre el recorrido (banda de avance).
