@@ -29,3 +29,6 @@ npm run build -w @bondi/web     # los dos builds
 npm run dev -w @bondi/web       # producto
 npm run dev:lab -w @bondi/web   # laboratorio
 ```
+
+## Lockfile y CI (2026-12-12)
+La primera CI del PR falló en `npm ci` (job `node`): `Missing: @emnapi/core@1.11.3, @emnapi/runtime@1.11.3 from lock file`. El `@napi-rs/wasm-runtime` de primer nivel (opcional, wasm) los pide como peer. El npm 11 de Windows no los anota en el lock, y el npm 10 que trae Node 22 en la CI exige que estén. Se regeneró el lock con `npm install --package-lock-only` usando el npm 10 de Node 22 en Linux (WSL, Node portable en `/tmp`). Ese lock pasa `npm ci` con npm 10 y con npm 11 en Linux, y en Windows. **Si se cambian dependencias desde Windows, puede volver a pasar:** regenerar el lock así antes del push.
