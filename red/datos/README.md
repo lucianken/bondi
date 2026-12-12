@@ -7,4 +7,4 @@ Datos fuente de la red: `LABEL_LINE_MAP`, pendientes y su ciclo de resolución, 
 
 ## Hoy
 
-- `calidad_por_linea.json`: fuente de la habilitación y la calidad por línea (P3 de `docs/porte.md`, 2026-12-12). La tomó de `proyectoconsola/public/config/prediccion.json` (`enabledLines`); `activeModel` ya no existe. El armado del paquete la copia a `calidad.json`. Desde ahora se edita acá.
+- `calidad_por_linea.json`: fuente de la habilitación y la calidad por línea (P3 de `docs/porte.md`, 2026-12-12). La tomó de `proyectoconsola/public/config/prediccion.json` (`enabledLines`); `activeModel` ya no existe. El armado del paquete la copia a `calidad.json`. Hasta el corte, `proyectoconsola` sigue leyendo su `prediccion.json`: un cambio de habilitación o de calidad se hace en los dos archivos.
