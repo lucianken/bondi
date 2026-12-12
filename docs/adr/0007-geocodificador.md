@@ -6,7 +6,7 @@
 
 El "mejor bondi a destino" (F7) necesita que el usuario indique un destino. Además del toque en el mapa y de elegir una parada, hace falta buscar por dirección ("Corrientes 1234"). El área del MVP es CABA.
 
-La app no puede depender de un servicio que limite el uso intensivo desde aplicaciones, y el producto va a ser comercial (publicidad desde 3.000 usuarios activos por mes). La búsqueda de direcciones la hace el teléfono; no pasa por nuestro servidor (el servidor solo da posiciones y estados).
+La app no puede depender de un servicio que limite el uso intensivo desde aplicaciones, y el producto va a ser comercial (publicidad desde 3.000 usuarios activos por mes). La búsqueda de direcciones la hace el teléfono; no pasa por nuestro servidor (el servidor solo da posiciones y recorridos).
 
 ## Decisión
 

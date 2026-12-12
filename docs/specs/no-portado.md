@@ -27,11 +27,11 @@ Lista de lo que la app actual (`proyectoconsola`) hace o tiene y que `bondi` no 
 
 ## Asignación en el cliente
 
-La asignación del coche (compatibilidad con recorridos, sentido por geometría y por historial, regla `trailing_run`, provisionales, `compatibleShapes`, `directionFromGeometry`, `directionFromHistory`, `forwardFraction`, `coche_fuera_del_recorrido`, la traducción 1:1 de `geo_assign.py` en `core.js`) ya no corre en el teléfono: sale del `estado` del coche. La regla vigente queda documentada en `prediccion.md` ("Reglas que hoy aplica la app y pasan al servicio de estado"). Decisión: contrato "Estado del coche"; ADR 0006; F1.7.
+La asignación del coche (compatibilidad con recorridos, sentido por geometría y por historial, regla `trailing_run`, provisionales, `compatibleShapes`, `directionFromGeometry`, `directionFromHistory`, `forwardFraction`, `coche_fuera_del_recorrido`, la traducción 1:1 de `geo_assign.py` en `core.js`) ya no corre en el teléfono: sale del `recorrido` del coche. La regla vigente queda documentada en `prediccion.md` ("Reglas que hoy aplica la app y pasan al servicio de identificación de recorrido"). Decisión: contrato "Recorrido del coche"; ADR 0006; F1.7.
 
 ## Historial de pings en la app
 
-Historial en memoria por línea y coche (`Prediccion.record`, `s.trails`), caché local `bondi.hist.v1.<línea>` en `localStorage` (con `CACHE_TTL_S` de 15 min, `cacheSave` y el arranque de la línea desde esa caché), campo `pings` del lote, rumbo derivado en el cliente (`window.Rumbo.heading` sobre posiciones) y velocidad de la banda calculada entre los dos últimos pings proyectados. Motivo: ADR 0006, cambio al aprobar (2026-11-27): el historial no viaja a la app. El servidor lo procesa y entrega el `estado`, el rumbo y la velocidad observada ya calculados; el "primer minuto ciego" desaparece del lado de la app. Decisión: contrato "Lote del caché" (F2.1); F1.4.
+Historial en memoria por línea y coche (`Prediccion.record`, `s.trails`), caché local `bondi.hist.v1.<línea>` en `localStorage` (con `CACHE_TTL_S` de 15 min, `cacheSave` y el arranque de la línea desde esa caché), campo `pings` del lote, rumbo derivado en el cliente (`window.Rumbo.heading` sobre posiciones) y velocidad de la banda calculada entre los dos últimos pings proyectados. Motivo: ADR 0006, cambio al aprobar (2026-11-27): el historial no viaja a la app. El servidor lo procesa y entrega el `recorrido`, el rumbo y la velocidad observada ya calculados; el "primer minuto ciego" desaparece del lado de la app. Decisión: contrato "Lote del caché" (F2.1); F1.4.
 
 ## Mecanismos que cambian
 
