@@ -1,0 +1,427 @@
+{
+  "_doc": "Fuente de la habilitación y la calidad por línea (P3 de docs/porte.md, 2026-12-12). Una entrada por línea habilitada; una línea ausente no está habilitada. calidad: \"baja\" (opcional) con nota obligatoria: motivo medido, sin punto final. El armado del paquete la copia a calidad.json (docs/contratos/paquete.md). Origen: enabledLines de proyectoconsola/public/config/prediccion.json al 2026-12-12 (activeModel desaparece).",
+  "lineas": {
+    "26": {
+      "habilitada": true
+    },
+    "39": {
+      "habilitada": true
+    },
+    "42": {
+      "habilitada": true
+    },
+    "50": {
+      "habilitada": true
+    },
+    "92": {
+      "habilitada": true
+    },
+    "106": {
+      "habilitada": true
+    },
+    "107": {
+      "habilitada": true
+    },
+    "108": {
+      "habilitada": true
+    },
+    "124": {
+      "habilitada": true
+    },
+    "132": {
+      "habilitada": true
+    },
+    "151": {
+      "habilitada": true
+    },
+    "168": {
+      "habilitada": true
+    },
+    "4": {
+      "habilitada": true
+    },
+    "7": {
+      "habilitada": true
+    },
+    "9": {
+      "habilitada": true
+    },
+    "20": {
+      "habilitada": true
+    },
+    "25": {
+      "habilitada": true
+    },
+    "28": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "el primer coche anunciado suele no ser el que llega"
+    },
+    "29": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "33": {
+      "habilitada": true
+    },
+    "34": {
+      "habilitada": true
+    },
+    "41": {
+      "habilitada": true
+    },
+    "44": {
+      "habilitada": true
+    },
+    "46": {
+      "habilitada": true
+    },
+    "47": {
+      "habilitada": true
+    },
+    "62": {
+      "habilitada": true
+    },
+    "74": {
+      "habilitada": true
+    },
+    "76": {
+      "habilitada": true
+    },
+    "84": {
+      "habilitada": true
+    },
+    "85": {
+      "habilitada": true
+    },
+    "98": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "el primer coche anunciado suele no ser el que llega"
+    },
+    "102": {
+      "habilitada": true
+    },
+    "110": {
+      "habilitada": true
+    },
+    "113": {
+      "habilitada": true
+    },
+    "114": {
+      "habilitada": true
+    },
+    "115": {
+      "habilitada": true
+    },
+    "118": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "el primer coche anunciado suele no ser el que llega"
+    },
+    "123": {
+      "habilitada": true
+    },
+    "127": {
+      "habilitada": true
+    },
+    "143": {
+      "habilitada": true
+    },
+    "169": {
+      "habilitada": true
+    },
+    "180": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "184": {
+      "habilitada": true
+    },
+    "188": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "194": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "197": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "1": {
+      "habilitada": true
+    },
+    "2": {
+      "habilitada": true
+    },
+    "8": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "10": {
+      "habilitada": true
+    },
+    "12": {
+      "habilitada": true
+    },
+    "15": {
+      "habilitada": true
+    },
+    "17": {
+      "habilitada": true
+    },
+    "19": {
+      "habilitada": true
+    },
+    "21": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "22": {
+      "habilitada": true
+    },
+    "24": {
+      "habilitada": true
+    },
+    "31": {
+      "habilitada": true
+    },
+    "32": {
+      "habilitada": true
+    },
+    "37": {
+      "habilitada": true
+    },
+    "45": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "el primer coche anunciado suele no ser el que llega"
+    },
+    "51": {
+      "habilitada": true
+    },
+    "53": {
+      "habilitada": true
+    },
+    "55": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "56": {
+      "habilitada": true
+    },
+    "57": {
+      "habilitada": true
+    },
+    "59": {
+      "habilitada": true
+    },
+    "60": {
+      "habilitada": true
+    },
+    "63": {
+      "habilitada": true
+    },
+    "64": {
+      "habilitada": true
+    },
+    "65": {
+      "habilitada": true
+    },
+    "67": {
+      "habilitada": true
+    },
+    "68": {
+      "habilitada": true
+    },
+    "70": {
+      "habilitada": true
+    },
+    "71": {
+      "habilitada": true
+    },
+    "78": {
+      "habilitada": true
+    },
+    "79": {
+      "habilitada": true
+    },
+    "80": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "86": {
+      "habilitada": true
+    },
+    "87": {
+      "habilitada": true
+    },
+    "91": {
+      "habilitada": true
+    },
+    "93": {
+      "habilitada": true
+    },
+    "95": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "el primer coche anunciado suele no ser el que llega"
+    },
+    "96": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "100": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "el primer coche anunciado suele no ser el que llega"
+    },
+    "101": {
+      "habilitada": true
+    },
+    "103": {
+      "habilitada": true
+    },
+    "105": {
+      "habilitada": true
+    },
+    "109": {
+      "habilitada": true
+    },
+    "111": {
+      "habilitada": true
+    },
+    "117": {
+      "habilitada": true
+    },
+    "126": {
+      "habilitada": true
+    },
+    "128": {
+      "habilitada": true
+    },
+    "129": {
+      "habilitada": true
+    },
+    "130": {
+      "habilitada": true
+    },
+    "133": {
+      "habilitada": true
+    },
+    "134": {
+      "habilitada": true
+    },
+    "135": {
+      "habilitada": true
+    },
+    "136": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "140": {
+      "habilitada": true
+    },
+    "145": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "146": {
+      "habilitada": true
+    },
+    "150": {
+      "habilitada": true
+    },
+    "152": {
+      "habilitada": true
+    },
+    "158": {
+      "habilitada": true
+    },
+    "159": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "160": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "161": {
+      "habilitada": true
+    },
+    "166": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "172": {
+      "habilitada": true
+    },
+    "174": {
+      "habilitada": true
+    },
+    "176": {
+      "habilitada": true
+    },
+    "177": {
+      "habilitada": true
+    },
+    "178": {
+      "habilitada": true
+    },
+    "179": {
+      "habilitada": true
+    },
+    "181": {
+      "habilitada": true
+    },
+    "182": {
+      "habilitada": true,
+      "calidad": "baja",
+      "nota": "muchos coches anunciados no pasan por esta parada"
+    },
+    "195": {
+      "habilitada": true
+    },
+    "49": {
+      "habilitada": true
+    },
+    "97": {
+      "habilitada": true
+    },
+    "119": {
+      "habilitada": true
+    },
+    "153": {
+      "habilitada": true
+    },
+    "154": {
+      "habilitada": true
+    },
+    "163": {
+      "habilitada": true
+    },
+    "185": {
+      "habilitada": true
+    },
+    "193": {
+      "habilitada": true
+    }
+  }
+}
