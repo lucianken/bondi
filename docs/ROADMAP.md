@@ -170,7 +170,7 @@ docs/                   ROADMAP, ADR, contratos, specs
 | F0.2 | ADR 0001–0008 escritas y aprobadas | — | hecho 2026-11-27 (0006 con un cambio; 0007 como dirección) |
 | F0.3 | Specs de comportamiento extraídas del `CLAUDE.md` de `proyectoconsola` | — | hecho 2026-11-27; 6 decisiones abiertas en `docs/specs/prediccion.md` y `no-portado.md` |
 | F0.4 | Inventario de porte de `proyectoconsola` y de lo de producción de `prediccion colectivos` | F0.3 | hecho 2026-11-27; las 11 preguntas de `docs/porte.md` §4 contestadas por el usuario el 2026-12-12 |
-| F1.1 | Contrato del paquete de datos y paquete v0 | F0.2 | contrato aprobado 2026-12-12 (`docs/contratos/paquete.md`, con `lote.md` y `modelo.md`); paquete v0 sin empezar |
+| F1.1 | Contrato del paquete de datos y paquete v0 | F0.2 | contrato aprobado 2026-12-12 (`docs/contratos/paquete.md`, con `lote.md` y `modelo.md`); paquete v0 en curso en la rama `f1.1-paquete-v0`: `red/datos/calidad_por_linea.json` (P3, 126 habilitadas, 22 con calidad baja); armado y validador (`red.paquete`) en implementación (Qwen local, cola `20261212-f11-paquete-v0`), sin revisar ni subir. Falta: revisión, armar el paquete real con el export `path_v4_l1_s1_r20261211`, chequeos, PR |
 | F1.2 | `LABEL_LINE_MAP`, pendientes y su ciclo de resolución a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.3 | Recorridos, paradas y sus scripts a `red/datos/` (en el corte) | F3.8 | sin empezar |
 | F1.4 | Contrato de recorrido del coche | F0.2 | hecho 2026-12-12: `docs/contratos/recorrido.md` aprobado por el usuario con las propuestas como estaban; pendiente medir el tamaño del pedido y de `diag` con la flota real |
