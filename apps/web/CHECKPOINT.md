@@ -16,6 +16,7 @@
 - `tailwindcss` en `ignoreDependencies` de knip (se usa desde el CSS, que knip no ve).
 
 ## Falta
+- Ícono provisorio: `public/icon.svg`, copia de `proyectoconsola/public/icon.svg` (P4 de `docs/porte.md`, 2026-12-12) hasta F2.8.
 - Sin PWA (F4), sin sistema de diseño ni componentes shadcn (F3.3), sin pantallas (F3.4–F3.6), sin puntos de extensión salvo la insignia (F3.8), sin E2E (F3.4).
 - Mapa: solo marcadores; paradas, trazo y popup llegan con F3.5. `config.ts` hace de override de teselas en tests de E2E futuros (hoy solo por opción `urlTeselas`).
 
