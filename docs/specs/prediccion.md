@@ -6,19 +6,19 @@ Parte: **`core` (ambos)** para el cálculo; la presentación es **producto** y *
 
 Para una línea habilitada, la app calcula en el teléfono el ETA de cada coche al punto del usuario con `onnxruntime-web` (WASM, un hilo). Ninguna función del backend participa.
 
-**La app no asigna coche a recorrido ni decide el sentido.** Eso sale del campo `estado` de cada coche (contrato "Estado del coche" del roadmap):
+**La app no asigna coche a recorrido ni decide el sentido.** Eso sale del campo `recorrido` de cada coche (contrato "Recorrido del coche" del roadmap):
 
 ```
-estado: { candidatos: [{ shape_id, p, sentido, d_m }], version }
+recorrido: { candidatos: [{ shape_id, p, sentido, d_m }], version }
 ```
 
-`candidatos` son los recorridos del paquete activo que el coche puede estar haciendo: `p` probabilidad, `sentido` (hacia adelante, o sin confirmar) y `d_m` (metros desde el inicio del recorrido). Un coche sin `estado` se dibuja en el mapa pero no se predice. La app no sabe cómo se calculó el `estado` (reglas, prior de ramal o modelo).
+`candidatos` son los recorridos del paquete activo que el coche puede estar haciendo: `p` probabilidad, `sentido` (hacia adelante, o sin confirmar) y `d_m` (metros desde el inicio del recorrido). Un coche sin `recorrido` se dibuja en el mapa pero no se predice. La app no sabe cómo se calculó el `recorrido` (reglas, prior de ramal o modelo).
 
 **Queda en el teléfono** (depende del punto del usuario, que cambia con cada toque):
 
 1. Ajustar el punto del usuario al recorrido (`snap_to_route`) con los parámetros del paquete.
 2. Decidir qué recorridos sirven el punto: parada = los que la tienen en su lista; punto = los compatibles.
-3. El ETA: ONNX con las entradas armadas para cada candidato del `estado` hasta el punto del usuario.
+3. El ETA: ONNX con las entradas armadas para cada candidato del `recorrido` hasta el punto del usuario.
 4. Agrupar y presentar según `p` y `sentido`.
 
 Esta parte tiene referencia en Python en `red/` y un test de paridad (ver "Paridad").
@@ -69,9 +69,9 @@ Ambas reglas usan los parámetros del paquete (`manifest.assignment`).
 
 ## Sin historial en el teléfono
 
-La app no guarda pings anteriores: ni en memoria (no hay `Prediccion.record` ni `s.trails`) ni en `localStorage` (no hay caché `bondi.hist.v1.<línea>`). Usa solo el último ping de cada coche, su `estado` y los derivados del lote. El sentido, la asignación y el pase de "Sentido sin confirmar" a "Viene" salen del `estado`, que el servidor calcula con todo su historial; la app no espera a juntar historial.
+La app no guarda pings anteriores: ni en memoria (no hay `Prediccion.record` ni `s.trails`) ni en `localStorage` (no hay caché `bondi.hist.v1.<línea>`). Usa solo el último ping de cada coche, su `recorrido` y los derivados del lote. El sentido, la asignación y el pase de "Sentido sin confirmar" a "Viene" salen del `recorrido`, que el servidor calcula con todo su historial; la app no espera a juntar historial.
 
-- **Coche de adelante**: la app lo busca con el último ping y el `estado` (`d_m`) de los demás coches de la línea. Si el modelo necesita algún dato más de los otros coches: campo a definir en F1.4.
+- **Coche de adelante**: la app lo busca con el último ping y el `recorrido` (`d_m`) de los demás coches de la línea. Si el modelo necesita algún dato más de los otros coches: campo a definir en F1.4.
 
 ## ETA anunciado
 
@@ -102,15 +102,15 @@ Una entrada de `enabledLines` puede traer `"quality": "baja"` y `"qualityNote"` 
 
 ## Grupos
 
-Se agrupa según los candidatos del `estado` que sirven el punto con el usuario adelante del coche:
+Se agrupa según los candidatos del `recorrido` que sirven el punto con el usuario adelante del coche:
 
 - **`seguro` ("Viene")**: todos los candidatos del coche con sentido conocido sirven el punto con el usuario adelante, aunque el ramal sea desconocido.
 - **`puede_venir` ("Puede venir")**: solo algunos lo sirven; se muestra el ramal del que depende.
 - **`provisional` ("Sentido sin confirmar")**: el coche no tiene ningún candidato de sentido conocido; se evalúan los candidatos con sentido sin confirmar (ambos sentidos) con las mismas reglas del punto; si el usuario queda adelante en alguno, `status = provisional` y ETA = el mínimo entre ellos.
 - Ningún candidato sirve el punto: no se lista. Si el coche ya pasó o ningún candidato pasa por el punto: `pasado` o `sin_candidatos`; no se muestra nada.
-- Un coche pasa de "Sentido sin confirmar" a "Viene", "Puede venir" o desaparece (si ya pasó) cuando el `estado` del lote trae sentido conocido; la app no junta historial. "Ya pasó" se decide con `d_m` del candidato contra la posición del punto del usuario sobre el recorrido.
+- Un coche pasa de "Sentido sin confirmar" a "Viene", "Puede venir" o desaparece (si ya pasó) cuando el `recorrido` del lote trae sentido conocido; la app no junta historial. "Ya pasó" se decide con `d_m` del candidato contra la posición del punto del usuario sobre el recorrido.
 
-Pendiente de definir: si `p` de los candidatos modifica el agrupado (por ejemplo, un umbral de `p`). Con el servicio de estado v0, `p = 1/n` entre los candidatos de sentido conocido y el agrupado es el de arriba.
+Pendiente de definir: si `p` de los candidatos modifica el agrupado (por ejemplo, un umbral de `p`). Con el servicio de identificación de recorrido v0, `p = 1/n` entre los candidatos de sentido conocido y el agrupado es el de arriba.
 
 ## Lista de predicción
 
@@ -128,7 +128,7 @@ Sin corchetes en ningún texto. Arriba: chip con el color de la línea (`pred-li
 
 ### Chip
 
-Solo si el ramal se conoce de verdad: coche en "Viene" con sentido conocido y recorrido asignado confirmado (el `estado` trae un solo candidato). En este orden:
+Solo si el ramal se conoce de verdad: coche en "Viene" con sentido conocido y recorrido asignado confirmado (el `recorrido` trae un solo candidato). En este orden:
 
 1. `officialRef` del recorrido asignado (tag `official_ref` de OSM; ver `recorridos-paradas.md`);
 2. si no, el número de la línea.
@@ -140,7 +140,7 @@ Nunca el `ref` local de OSM (39-1, 8SA, 160AG, 151B21) ni texto libre. Con vario
 Sale solo del `name` del recorrido (recorridos del paquete; la app arma `s.osmNames` por `shapeId` y lo pasa como `osmName`):
 
 - **Ramal confirmado** (mismo criterio que el chip): todo lo posterior a la PRIMERA flecha "→", con espacios normalizados alrededor de las flechas. "Línea 39 - Ramal 1: Barracas → x Córdoba → Chacarita" → "x Córdoba → Chacarita"; "Línea 168: San Isidro →x Lacroze→ La Boca" → "x Lacroze → La Boca"; "Línea 151: Constitución → Puente Saavedra" → "Puente Saavedra". Nombre sin flecha: nada.
-- **No confirmado**: si todos los recorridos candidatos del coche (los del `estado` con sentido conocido que sirven el punto) terminan en el mismo destino (lo posterior a la ÚLTIMA flecha), "→ <destino>" (ej. "→ Chacarita"); si difieren, nada.
+- **No confirmado**: si todos los recorridos candidatos del coche (los del `recorrido` con sentido conocido que sirven el punto) terminan en el mismo destino (lo posterior a la ÚLTIMA flecha), "→ <destino>" (ej. "→ Chacarita"); si difieren, nada.
 - Sin nada de lo anterior, sin renglón.
 
 ### Textos de tiempo
@@ -152,11 +152,11 @@ Sale solo del `name` del recorrido (recorridos del paquete; la app arma `s.osmNa
 
 ## Paridad
 
-`packages/core` tiene que dar lo mismo que la referencia Python de `red/` (ajuste al recorrido y ETA de cada candidato, dado el `estado`), con el fixture que genera `red/paquete/`. El fixture de referencia actual (`path_parity.json`: 7.502 casos y los `snaps` sobre las 48 líneas del modelo v3; 20.105 casos en la versión completa) cubre: azar, historial, otros coches, llegando, pasado, cabecera, fuera de recorrido, ping viejo, línea fuera del modelo, sin historial, provisionales, ya pasó con historial, historial al revés, calle paralela a ~100 m, ruido de GPS de 10 m, ida y vuelta por la misma calle (con historial, sin historial e historial inverso), coche pasada la bifurcación sobre un tramo exclusivo de otro ramal que no sirve el punto, parada que sirve un solo recorrido, tronco compartido, ramal único, y sentido por geometría sin historial (calle de un solo shape → `seguro`; tronco de un solo sentido con parada de todos los ramales → `seguro`; parada después de la bifurcación → `puede_venir`; ida y vuelta por la misma calle → `provisional`; línea 168 en Gascón y Corrientes → `seguro`). El test compara estado, grupo, `sense`, shapes compatibles y descartados con motivo, shape y ETA (±0,5 s; diferencia observada ≤ 0,003 s) y el punto ajustado de `snapToRoute`. Con shapes superpuestos el desempate del mínimo puede variar por ruido de float32: se acepta si el shape de Python queda a ≤ 0,5 s del mínimo en JS. `bundle.lines[línea]` es un `Map` para conservar el orden del archivo (los ids son numéricos). Con el `estado` como entrada, los casos de asignación se verifican contra el servicio de estado (ver `tests.md`).
+`packages/core` tiene que dar lo mismo que la referencia Python de `red/` (ajuste al recorrido y ETA de cada candidato, dado el `recorrido`), con el fixture que genera `red/paquete/`. El fixture de referencia actual (`path_parity.json`: 7.502 casos y los `snaps` sobre las 48 líneas del modelo v3; 20.105 casos en la versión completa) cubre: azar, historial, otros coches, llegando, pasado, cabecera, fuera de recorrido, ping viejo, línea fuera del modelo, sin historial, provisionales, ya pasó con historial, historial al revés, calle paralela a ~100 m, ruido de GPS de 10 m, ida y vuelta por la misma calle (con historial, sin historial e historial inverso), coche pasada la bifurcación sobre un tramo exclusivo de otro ramal que no sirve el punto, parada que sirve un solo recorrido, tronco compartido, ramal único, y sentido por geometría sin historial (calle de un solo shape → `seguro`; tronco de un solo sentido con parada de todos los ramales → `seguro`; parada después de la bifurcación → `puede_venir`; ida y vuelta por la misma calle → `provisional`; línea 168 en Gascón y Corrientes → `seguro`). El test compara estado, grupo, `sense`, shapes compatibles y descartados con motivo, shape y ETA (±0,5 s; diferencia observada ≤ 0,003 s) y el punto ajustado de `snapToRoute`. Con shapes superpuestos el desempate del mínimo puede variar por ruido de float32: se acepta si el shape de Python queda a ≤ 0,5 s del mínimo en JS. `bundle.lines[línea]` es un `Map` para conservar el orden del archivo (los ids son numéricos). Con el `recorrido` como entrada, los casos de asignación se verifican contra el servicio de identificación de recorrido (ver `tests.md`).
 
-## Reglas que hoy aplica la app y pasan al servicio de estado
+## Reglas que hoy aplica la app y pasan al servicio de identificación de recorrido
 
-Esta sección es la especificación que el servicio de estado v0 (`red/estado/`, F1.7) tiene que reproducir exactamente. En la app nueva no corre en el teléfono: el servicio, con el historial de cada coche que guarda el servidor (al menos 20 min, o más si hace falta), devuelve `estado` por coche. Con el mismo historial calcula los dos derivados del lote que la app antes sacaba de los pings: el rumbo del coche y la velocidad observada sobre el recorrido (reglas en `avance-rumbo.md`). Constantes de `manifest.assignment`: `tol_m` T = 45 m, `margin_m` M = 20 m, `heading_tol_deg` 45°, `history_window_s`, `min_near_pings`, `min_near_frac`, `min_forward_frac`, `min_net_forward_m`, `step_moving_m`, `step_jump_m`, `stop_max_perp_m`, `stop_fallback_perp_m`. Primitivas de `geo_assign.py`: `compatibleShapes`, `directionFromGeometry`, `directionFromHistory`, `forwardFraction`, proyección.
+Esta sección es la especificación que el servicio de identificación de recorrido v0 (`red/recorrido/`, F1.7) tiene que reproducir exactamente. En la app nueva no corre en el teléfono: el servicio, con el historial de cada coche que guarda el servidor (al menos 20 min, o más si hace falta), devuelve `recorrido` por coche. Con el mismo historial calcula los dos derivados del lote que la app antes sacaba de los pings: el rumbo del coche y la velocidad observada sobre el recorrido (reglas en `avance-rumbo.md`). Constantes de `manifest.assignment`: `tol_m` T = 45 m, `margin_m` M = 20 m, `heading_tol_deg` 45°, `history_window_s`, `min_near_pings`, `min_near_frac`, `min_forward_frac`, `min_net_forward_m`, `step_moving_m`, `step_jump_m`, `stop_max_perp_m`, `stop_fallback_perp_m`. Primitivas de `geo_assign.py`: `compatibleShapes`, `directionFromGeometry`, `directionFromHistory`, `forwardFraction`, proyección.
 
 1. **Shapes compatibles del coche**: `compatibleShapes` sobre su ping: perpendicular ≤ T y ≤ (mínima perpendicular de la línea + M). Si ninguno: descartado `coche_fuera_del_recorrido`.
 2. **Sentido por geometría** (`directionFromGeometry` sobre el ping): todos los compatibles con el mismo rumbo local (±`heading_tol_deg`) y ninguno que pase ahí en los dos sentidos → sentido sin historial. `sense = 'geometria'`.
@@ -174,11 +174,11 @@ Esta sección es la especificación que el servicio de estado v0 (`red/estado/`,
 9. **`p`** = 1/n entre los candidatos de sentido conocido (servicio v0).
 10. Un coche sin `ts`, o con ping de más de `maxPingAgeS`, no se predice.
 
-Los candidatos que sirven el punto, el grupo, el "coche de adelante" (campo a definir en F1.4 si no alcanza con el último ping y `d_m`) y el ETA los calcula luego la app con el `estado`.
+Los candidatos que sirven el punto, el grupo, el "coche de adelante" (campo a definir en F1.4 si no alcanza con el último ping y `d_m`) y el ETA los calcula luego la app con el `recorrido`.
 
 ## Fórmulas literales de referencia
 
 - ETA anunciado: `= max(0, eta_modelo − (ahora − ts) − CABA_TS_OFFSET_S)` con `CABA_TS_OFFSET_S = 60`.
 - ETA consumido: `eta_model_s - discount <= 0` (el coche está en la parada o ya pasó) → "ahora".
 - Provisional: `group = provisional`, `status = provisional`.
-- Modelo y contrato de referencia en la app actual: `../prediccion colectivos/prediccion/INFERENCIA_PATH.md` (`prediccion/inference/path_reference.py`, `prediccion/v2/geo_assign.py`, `prediccion/v2/rows.py` para `encode_time_np`); informe del modelo v4: `../prediccion colectivos/data/ml/v4_sub/runs/INFORME.md`; latencia de fuentes: `../prediccion colectivos/analisis_latencia_fuentes/INFORME.md`. En la app actual la presentación usa `r.shape_id` (recorrido asignado) y `r.candidates` (candidatos que sirven el punto), `s.stops` (paradas con los nombres de sus recorridos) y `Prediccion.snap` (ajuste al recorrido, que llama a `snapToRoute`); en `bondi` los candidatos salen del `estado`.
+- Modelo y contrato de referencia en la app actual: `../prediccion colectivos/prediccion/INFERENCIA_PATH.md` (`prediccion/inference/path_reference.py`, `prediccion/v2/geo_assign.py`, `prediccion/v2/rows.py` para `encode_time_np`); informe del modelo v4: `../prediccion colectivos/data/ml/v4_sub/runs/INFORME.md`; latencia de fuentes: `../prediccion colectivos/analisis_latencia_fuentes/INFORME.md`. En la app actual la presentación usa `r.shape_id` (recorrido asignado) y `r.candidates` (candidatos que sirven el punto), `s.stops` (paradas con los nombres de sus recorridos) y `Prediccion.snap` (ajuste al recorrido, que llama a `snapToRoute`); en `bondi` los candidatos salen del `recorrido`.

@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "red"
-version = "0.1.0"
+version = "0.2.0"
 description = "Reglas y referencia de inferencia de la red de bondi (asignación, sentido, recorridos, entradas del modelo)"
 requires-python = ">=3.13,<3.14"
 # Dependencias de ejecución. Todo import de `red` que no sea librería estándar ni `red` mismo
-# tiene que figurar acá o en un extra (lo verifica tools/chequeo_imports.py). Base: solo numpy (el servicio de estado
-# instala `red` sin extras).
+# tiene que figurar acá o en un extra (lo verifica tools/chequeo_imports.py). Base: solo numpy
+# (el servicio de identificación de recorrido instala `red` sin extras).
 dependencies = ["numpy>=2.3"]
 
 [project.optional-dependencies]
@@ -17,6 +17,8 @@ dependencies = ["numpy>=2.3"]
 referencia = ["onnxruntime>=1.26"]
 # Modo `fast` de `geometria.ShapeIndex` (KD-tree).
 proyeccion = ["scipy>=1.17"]
+# Salida en parquet de `red.grabacion` (identificación de recorrido sobre días grabados, para la investigación).
+grabaciones = ["pyarrow>=23"]
 dev = [
   "pytest>=8",
   "ruff>=0.8",
@@ -63,7 +65,13 @@ min_confidence = 60
 #   short_name       atributo de path_reference.Shape que leen el replay y los experimentos
 #   B                variable local sin uso en path_reference.run_network (código movido tal cual)
 #   pytestmark       convención de pytest (marcador de módulo)
-ignore_names = ["MIN_COMPAT_FRAC", "short_name", "B", "pytestmark"]
+#   historial_s, server_time, reusados  parte de la interfaz del identificador de ramal y de la caché (los leen
+#                    el servicio y la investigación)
+#   protocol_version, log_message, do_GET, do_POST  convención de http.server (red.servicio)
+ignore_names = [
+  "MIN_COMPAT_FRAC", "short_name", "B", "pytestmark", "historial_s", "server_time", "reusados",
+  "protocol_version", "log_message", "do_GET", "do_POST",
+]
 
 # Nombre de la distribución en PyPI -> nombre con que se importa, cuando difieren.
 # Ejemplo: pyyaml = "yaml"

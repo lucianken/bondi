@@ -139,7 +139,7 @@ Falta:
 - **[a confirmar]** Términos de las credenciales de la API Transporte (uso comercial, tope, vencimiento, revocación) y canal de contacto vigente: preguntar a la Secretaría de Transporte / BA Data (preguntas arriba). No se registró ni se pidió nada a ningún servicio.
 - **[a confirmar]** Estado real de la API frente a la nota de «suspendida» y fecha de la versión 2.0: misma consulta.
 - **[a confirmar]** Origen de `color`, `shortName` y agencias del paquete (posible CuandoSubo): revisión interna en F1.x antes de publicar el paquete.
-- **[a confirmar]** Que los modelos y el estado del coche no son una base derivada de OSM (criterio legal): consultar a quien corresponda si se quiere certeza; la guía de la OSMF apunta a «base colectiva».
+- **[a confirmar]** Que los modelos y la identificación de recorrido no son una base derivada de OSM (criterio legal): consultar a quien corresponda si se quiere certeza; la guía de la OSMF apunta a «base colectiva».
 - **[a confirmar]** Cláusula de R2 para servir teselas públicas: leer los términos de la plataforma de desarrolladores de Cloudflare antes de contratar (la página consultada no trae términos de R2).
 - **[a confirmar]** Uso comercial de ArgentinaDatos: no se menciona; riesgo bajo; se puede preguntar a los mantenedores por el repositorio del proyecto.
 - **[a medir en F3.1]** Tamaño del PMTiles del AMBA y costo de R2.

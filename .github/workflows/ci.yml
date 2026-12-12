@@ -52,7 +52,7 @@ jobs:
           cache-dependency-path: red/python/pyproject.toml
       # proyeccion (scipy): el test del modo rápido de ShapeIndex. referencia (onnxruntime) no hace
       # falta: los tests de la referencia usan una red falsa; el ONNX real se prueba en F1.6.
-      - run: pip install -e ".[dev,proyeccion]"
+      - run: pip install -e ".[dev,proyeccion,grabaciones]"
       - name: ruff (lint)
         run: ruff check .
       - name: ruff (formato)

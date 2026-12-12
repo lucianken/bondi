@@ -3,8 +3,8 @@ o una dependencia declarada en pyproject.toml.
 
 - `[project].dependencies` (base): se pueden importar en cualquier lugar.
 - `[project.optional-dependencies]` salvo `dev` (extras): solo con import diferido, dentro de
-  una función, para que `red` instalado sin extras siga importando (el servicio de estado
-  instala solo la base).
+  una función, para que `red` instalado sin extras siga importando (el servicio de
+  identificación de recorrido instala solo la base).
 
 Uso: python tools/chequeo_imports.py [paquete] [pyproject]
 """
