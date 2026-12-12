@@ -438,29 +438,51 @@ Va a `services/cache` (F2.1) salvo lo marcado. `src/` es el caché; lo que cambi
 
 ## 4. Para decidir con el usuario
 
-Cada pregunta trae una recomendación; ninguna se porta hasta que el usuario conteste.
+Cada pregunta trae una recomendación. **El usuario contestó las 11 el 2026-12-12** (respuesta debajo de cada una).
 
 **P1. `ShapeIndex` (`prediccion/pipeline/projector.py`) y `ShapeGeo` (`prediccion/models/geo.py`): ¿viven en `red` y el entrenamiento los importa de ahí?** El export necesita proyectar paradas sobre el recorrido (`project_stops`). Si se copian, hay dos implementaciones de una proyección que debe dar los mismos metros que usó el entrenamiento. Recomendación: mover solo la clase `ShapeIndex` (y `haversine_m`, `polyline_length_m`) a `red/python`, y que `projector.py` la importe de `red`. Costo: el entrenamiento depende de `red` también para proyectar.
 
+> **Respuesta (2026-12-12): sí, como propone. Ya hecho en F1.5: `ShapeIndex`, `ShapeGeo`, `haversine_m` y `polyline_length_m` viven en `red.geometria`.**
+
 **P2. ¿La normalización de entidades CABA y la decodificación protobuf se comparten entre `services/cache` y `services/lab-api`?** Hoy están en `lib/vehicles.js` y `lib/protobuf.js` (y copiadas en `flota-historial`). Los dos servicios necesitan lo mismo y no deben importarse entre sí. Recomendación: ponerlas en `packages/identificacion` (o un paquete hermano `packages/caba`) que ambos importan; si no, se duplican con un test de equivalencia (como `fleet_global.test.js`).
+
+> **Respuesta (2026-12-12): sí, como propone: un paquete compartido en `packages/` que importan `services/cache` y `services/lab-api`.**
 
 **P3. ¿Dónde vive la fuente de `enabledLines` y la calidad por línea (`quality`, `qualityNote`)?** Hoy en `public/config/prediccion.json`; el contrato 1 dice que la calidad viaja en el paquete, pero no dice de dónde sale. Recomendación: `red/datos/calidad_por_linea.json` (fuente editable, versionada, que el armado copia al paquete), con las 22 líneas de calidad baja y las líneas habilitadas; `activeModel` desaparece (lo reemplaza la versión activa del servidor).
 
+> **Respuesta (2026-12-12): sí, como propone: `red/datos/calidad_por_linea.json`; `activeModel` desaparece.**
+
 **P4. `public/icon.svg` y el nombre del manifest.** El ícono y el nombre definitivos son F2.8 (decisión del usuario). ¿Se reusa `icon.svg` como provisorio en `apps/web` o se empieza sin ícono?
+
+> **Respuesta (2026-12-12): reusar `icon.svg` como provisorio hasta F2.8.**
 
 **P5. Dependencias de `path_eta.py` hacia el A3 y el tránsito.** Para que el export corra hay que llevar a `red/paquete` `TimeEncoder` y `CityGridEncoder` (de `a3_eta.py`) y las constantes y `TrafficTable` de `v2/traffic/feature.py`, o quitar el tránsito de `PathETAModel`. Opciones: (a) llevarlos tal cual (cero riesgo de comportamiento, `red` queda con código del experimento de tránsito); (b) quitar `traffic_feature` de la clase en `red` y que el experimento de tránsito use una subclase en `prediccion colectivos` (limpio, pero hay que tocar el entrenamiento y los checkpoints de tránsito dejan de cargar en `red`). Recomendación: (b) si los checkpoints de tránsito son solo experimentales; (a) si se piensa retomar tránsito en producción.
 
+> **Respuesta (2026-12-12): (a) llevar todo tal cual (`TimeEncoder`, `CityGridEncoder`, constantes y `TrafficTable`).**
+
 **P6. `prediccion/label_map/` (scan de sufijos y aplicación del resultado).** El roadmap lo manda a `red/datos`, pero `scan_suffix_changes.py` lee las grabaciones de la NUC (`Z:\grabaciones`, fechas fijas de julio 2026) y `apply_scan_results.py` escribe en `../proyectoconsola`, usa `ROUTE_AGENCY_MAP` (CuandoSubo) y `experiments/`. ¿Se mudan a `red/datos` reescritos (leyendo del grabador por parámetro, sin CuandoSubo) o se quedan en `prediccion colectivos` y escriben en `red/datos` por ruta?
+
+> **Respuesta (2026-12-12): quedan en `prediccion colectivos` y escriben en `red/datos` por ruta.**
 
 **P7. Herramientas del ciclo de pendientes que no están en la lista del roadmap:** `scripts/prune_candidates.js` (poda las candidatas por eliminación; idempotente) y `scripts/build_new_agencies_ref.js` + `NEW_AGENCIES_REFERENCE.md` (vista de pendientes post-reorg 2026-06, usa `ROUTE_AGENCY_MAP`). ¿Son parte del ciclo vigente (`red/datos` junto a `resolve_pending`/`promote_pending`) o son de la reorganización de junio y se descartan? `build_new_agencies_ref` sin CuandoSubo pierde las pistas.
 
+> **Respuesta (2026-12-12): descartar las dos (`prune_candidates.js` y `build_new_agencies_ref.js` + `NEW_AGENCIES_REFERENCE.md`).**
+
 **P8. `test/fixtures/vp_live_2026-07-15.json` (14 MB).** Es el fixture de la API falsa de los tests del caché y de la identificación. ¿Se versiona entero en `services/cache` (peso en el repo), se recorta a las líneas que prueban los tests (p. ej. 15 líneas) o se genera sintético?
+
+> **Respuesta (2026-12-12): recortar el fixture a las líneas que prueban los tests.**
 
 **P9. `prediccion/replay/pinned/` (copias fijadas de `geo_assign.py` y `path_reference.py`) y los cambios sin commitear de `replay/core.py` y `replay/run.py`.** La "vara de producto" usa copias fijadas para no depender de cambios posteriores. Si el replay pasa a importar `red` por versión (tag), el pin es el tag y las copias se borran; si no, quedan dos copias de la regla. ¿El replay importa `red@tag` y `pinned/` se borra? ¿Se commitean o descartan antes los cambios del árbol?
 
+> **Respuesta (2026-12-12): el replay importa `red@tag` y `pinned/` se borra. Ya hecho en F1.5.**
+
 **P10. Despliegue de `flota-historial` en la casa:** `tunnel.env.example`, `CLOUDFLARE_PASOS.md`, `deploy/` (timer de `cloudflared`), `scripts/actualizar-tunnel.sh`, `scripts/firewall.sh`. Son de VMagente (túnel de Cloudflare, aislamiento de la LAN). F2.2 pasa a un servidor pago con Compose, Cloudflare delante y despliegue desde la CI. ¿Se descartan los cinco archivos (el servidor pago no necesita túnel ni firewall de LAN) o se conserva alguno? `CLOUDFLARE_PASOS.md` son pasos manuales, que contradicen la regla de no dejar nada a mano: si F2.2 usa Cloudflare, ¿se lo reescribe como configuración automatizada?
 
+> **Respuesta (2026-12-12): descartar los cinco archivos.**
+
 **P11. Evidencia de diseño del planificador de fase:** `SIMULACION.md`, `VERIF_FRESCURA.md`, `sim/` (24 archivos, 34 MB) y `verif/` (4 archivos, 2,7 MB). Respaldan los parámetros de `src/fase.js` (ventana de 5 s, tope de 48 consultas, etc.). Regla del roadmap: los análisis van a `prediccion colectivos/experiments/`. ¿Se mudan allá, se conservan solo los dos MD en `bondi/docs/`, o se archivan con el repo viejo?
+
+> **Respuesta (2026-12-12): todo a `prediccion colectivos/experiments/` (los dos MD, `sim/` y `verif/`).**
 
 ---
 

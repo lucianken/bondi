@@ -1,6 +1,6 @@
 # Contrato: lote del caché (versión 1)
 
-**Estado: propuesta (2026-11-27).** Lo escribe F1.4 (los campos a definir de las specs) y lo implementa F2.1. Marcas: **[propuesta]** decisión que sale de este documento; **[a definir]** cifra que falta.
+**Estado: aprobado por el usuario (2026-12-12), con las propuestas como estaban** (marcadas **[aprobada 2026-12-12]**), salvo el campo de último paso por parada, que sigue como propuesta sin decidir. Escrito 2026-11-27. Lo escribe F1.4 (los campos a definir de las specs) y lo implementa F2.1. Marcas: **[aprobada 2026-12-12]** decisión que sale de este documento; **[a definir]** cifra que falta.
 
 Parte: **backend** (lo produce `services/cache`) y **app** (lo consume `packages/core`, módulo `servicio`). Los tipos y validadores viven en `packages/contratos`, usados por el caché y por la app.
 
@@ -16,7 +16,7 @@ Base `https://<dominio>/v1/` (solo lectura, GET y HEAD).
 |---|---|---|
 | `linea/<N>.json` | lote de una línea (abajo) | producto y laboratorio |
 | `flota.json` | lote de toda la flota, columnar y solo marcadores | producto (arranque, coches de líneas no abiertas) y consola |
-| `lab/linea/<N>.json` | igual que `linea/<N>.json` más `recorrido.diag` | solo laboratorio (Cloudflare Access; sin caché público) **[propuesta]** |
+| `lab/linea/<N>.json` | igual que `linea/<N>.json` más `recorrido.diag` | solo laboratorio (Cloudflare Access; sin caché público) **[aprobada 2026-12-12]** |
 | `health` | `{ ok, ultimoLote, edadS, fase, coches, errores }` | monitoreo (F2.4) |
 
 `Cache-Control` de las posiciones: `public, max-age=0, s-maxage=5`, sin `stale-while-revalidate` (en 2026-11-14 la revalidación del CDN reiniciaba el reloj con el mismo dato). Cloudflare sirve el último documento bueno si el origen falla (`stale-if-error`). La app **no cachea** posiciones (ni service worker ni `localStorage`).
@@ -33,7 +33,7 @@ Base `https://<dominio>/v1/` (solo lectura, GET y HEAD).
 
 | Campo | Tipo | Unidad | Opcional | Significado |
 |---|---|---|---|---|
-| `v` | entero | — | no | Versión de este contrato (`1`). **[propuesta]** Va en el documento para que la app decida sin mirar el paquete. |
+| `v` | entero | — | no | Versión de este contrato (`1`). **[aprobada 2026-12-12]** Va en el documento para que la app decida sin mirar el paquete. |
 | `line` | string | — | no | Línea (`"39"`), resuelta por el sufijo del label con el `LABEL_LINE_MAP` del `paquete`. |
 | `paquete` | string | — | no | Paquete con el que se identificó y se calculó el `recorrido` de este lote (`paquete.md`). |
 | `lote` | entero | — | no | Número de lote del caché (crece de a uno; se reinicia con el estado en disco perdido). Identifica el lote: dos respuestas con el mismo `lote` son el mismo dato. |
@@ -57,8 +57,8 @@ Los tiempos van **siempre en segundos** (epoch). La app aceptaba segundos o mili
 | `speedKmh` | entero | km/h | sí | Velocidad del último ping (`round(speed·3,6)`; la API manda m/s). |
 | `agency` | string | — | sí | Nombre de la agencia (solo si es un string). |
 | `recorrido` | objeto | — | sí | Recorrido del coche (`recorrido.md`). Ausente = sin `recorrido`: el coche se dibuja y no se predice. |
-| `rumbo` | entero | grados, `[0, 360)`, 0 = norte, horario | sí | **[propuesta]** Rumbo del coche para la flechita. Ausente = sin flecha. |
-| `velObs` | número | m/s, `[0, 15]`, 1 decimal | sí | **[propuesta]** Velocidad observada sobre el recorrido. Ausente = no hay. |
+| `rumbo` | entero | grados, `[0, 360)`, 0 = norte, horario | sí | **[aprobada 2026-12-12]** Rumbo del coche para la flechita. Ausente = sin flecha. |
+| `velObs` | número | m/s, `[0, 15]`, 1 decimal | sí | **[aprobada 2026-12-12]** Velocidad observada sobre el recorrido. Ausente = no hay. |
 
 Todo campo ausente se omite (no `null`). La app ignora los campos que no conoce (así el caché puede agregar sin romper a N−1).
 
@@ -81,7 +81,7 @@ Todo campo ausente se omite (no `null`). La app ignora los campos que no conoce 
 
 **El lote no trae nada para el "coche de adelante" en la versión 1.** La entrada del modelo es `time_since_last_bus` (`tlb`) y `last_bus_found`; calcularla pide los pasos de otros coches por el punto del usuario, interpolando entre pings (historial), y el punto del usuario no lo conoce el servidor. La app no tiene historial. Con el último ping y `d_m` de los demás coches solo se sabe dónde están, no cuándo pasaron.
 
-Por eso: **`tlb = 3600` y `last_bus_found = 0` siempre**, igual que `start_unknown = 1` y `time_since_start = 0` (INFERENCIA_PATH §5, §6: el costo medido de no tenerlo es ≈ +0,35 s de MAE sobre ≈ 103 s, < 1 %; la medición es del modelo v2b: **[a definir]** repetirla con el export vigente en F1.6). Consecuencia a aprobar: el ETA del producto difiere del de hoy en esa entrada; el fixture de paridad y el replay de F1.7 se arman con `last_bus_found = 0`.
+Por eso: **`tlb = 3600` y `last_bus_found = 0` siempre**, igual que `start_unknown = 1` y `time_since_start = 0` (INFERENCIA_PATH §5, §6: el costo medido de no tenerlo es ≈ +0,35 s de MAE sobre ≈ 103 s, < 1 %; la medición es del modelo v2b: **[a definir]** repetirla con el export vigente en F1.6). Consecuencia aprobada (2026-12-12): el ETA del producto difiere del de hoy en esa entrada; el fixture de paridad y el replay de F1.7 se arman con `last_bus_found = 0`.
 
 Alternativa descartada: mandar por coche la lista de pasos recientes por recorrido. Es historial con otro nombre y el costo medido no lo justifica. Si una medición posterior lo pide, es un campo nuevo, con versión nueva del contrato.
 
@@ -106,7 +106,7 @@ Columnar, para que pese poco (hoy ≈ 600 KB sin comprimir con todas las columna
 
 - `rows` sigue el orden de `cols`; `agency` es el índice en `agencies` (`-1` si no hay); `line` es el string de la línea, o `null` si el sufijo no resuelve a ninguna.
 - Tipos, unidades y opcionalidad: los de "Coche". Una celda ausente es `null`.
-- **[propuesta]** `flota.json` no trae `recorrido`, `rumbo` ni `velObs`: sirve para dibujar marcadores y para la consola. La predicción siempre sale de `linea/<N>.json`. Motivo: con `recorrido` en los ≈ 9.000 coches el documento crece del orden del megabyte y lo bajaría todo el que abre el inicio; la app lo usa solo para marcadores. El laboratorio ve el `recorrido` de la línea abierta por `lab/linea/<N>.json`.
+- **[aprobada 2026-12-12]** `flota.json` no trae `recorrido`, `rumbo` ni `velObs`: sirve para dibujar marcadores y para la consola. La predicción siempre sale de `linea/<N>.json`. Motivo: con `recorrido` en los ≈ 9.000 coches el documento crece del orden del megabyte y lo bajaría todo el que abre el inicio; la app lo usa solo para marcadores. El laboratorio ve el `recorrido` de la línea abierta por `lab/linea/<N>.json`.
 - Las columnas internas de la API CABA que hoy trae (`routeId`, `tripId`, `csDestino`, `csRamal`, …) salen del contrato de producto: no se usan (la línea sale solo del sufijo; lo de CuandoSubo está afuera).
 
 ## Cadencia

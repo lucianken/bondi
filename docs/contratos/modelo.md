@@ -1,16 +1,16 @@
 # Contrato: modelo de ETA (versión 2.3)
 
-**Estado: propuesta (2026-11-27).** Sale de `prediccion colectivos/prediccion/INFERENCIA_PATH.md` (contrato de inferencia 2.3, vigente) separando el modelo de la asignación. No cambia ningún valor ni regla: lo que cambia es dónde vive cada cosa. Marcas: **[propuesta]** decisión nueva; **[a definir]** cifra que falta.
+**Estado: aprobado por el usuario (2026-12-12), con las propuestas como estaban** (marcadas **[aprobada 2026-12-12]**). Sale de `prediccion colectivos/prediccion/INFERENCIA_PATH.md` (contrato de inferencia 2.3, vigente) separando el modelo de la asignación. No cambia ningún valor ni regla: lo que cambia es dónde vive cada cosa. Marcas: **[aprobada 2026-12-12]** decisión nueva; **[a definir]** cifra que falta.
 
 Parte: **red** (export y referencia en Python, `red/paquete/` y `red/python/red/`) y **`core`** (la parte del punto del usuario en TypeScript, si el ETA se calcula en el teléfono) o **servicio** (si se calcula en el servidor). Ante duda manda la referencia ejecutable: `predict_from_raw` en `red/python/red/` (hoy `prediccion/inference/path_reference.py`), probada contra el pipeline de evaluación.
 
-**Numeración.** Este contrato conserva la numeración heredada (2.3): mayor si cambia el significado de una salida o de un campo existente; menor con agregados compatibles. La app acepta el mismo mayor y un menor igual o superior al que implementó; rechaza otro mayor y un manifest sin los campos que exige. (Hoy `checkContract` exige 2.2 o mayor, `stops.next_cap_m` y `stops_m` con `stops_feature`.) **[propuesta]** Con la asignación fuera del contrato, `assignment.direction_rule = trailing_run` deja de ser exigencia de la app: la verifica el servicio de identificación de recorrido al cargar el paquete (`recorrido.md`).
+**Numeración.** Este contrato conserva la numeración heredada (2.3): mayor si cambia el significado de una salida o de un campo existente; menor con agregados compatibles. La app acepta el mismo mayor y un menor igual o superior al que implementó; rechaza otro mayor y un manifest sin los campos que exige. (Hoy `checkContract` exige 2.2 o mayor, `stops.next_cap_m` y `stops_m` con `stops_feature`.) **[aprobada 2026-12-12]** Con la asignación fuera del contrato, `assignment.direction_rule = trailing_run` deja de ser exigencia de la app: la verifica el servicio de identificación de recorrido al cargar el paquete (`recorrido.md`).
 
 **Asignación.** La asignación de un ping a recorrido y sentido (ex §4 de `INFERENCIA_PATH.md`: shapes compatibles del coche, sentido por geometría, sentido por historial, provisionales, motivos de descarte del coche) **pasó a `recorrido.md`**. Este contrato recibe, por coche, los candidatos del `recorrido` (`shape_id`, `d_m`, `sentido`, `p`) como entrada y no sabe de dónde salen.
 
-## Dónde corre el ETA (decisión abierta)
+## Dónde corre el ETA (decidido: en el teléfono)
 
-Vigente: el ONNX corre en el teléfono (`onnxruntime-web` 1.24.3, WASM). Alternativa abierta (Roadmap, "Decisión abierta: ETA en el teléfono o en el servidor"): el servidor calcula el ETA de cada coche a cada parada que tiene adelante en cada lote. Este contrato está escrito para que valga igual en los dos lugares:
+Decidido (2026-11-28, confirmado 2026-12-12): el ONNX corre en el teléfono (`onnxruntime-web` 1.24.3, WASM); motivo y mediciones en el Roadmap. Alternativa descartada por ahora: el servidor calcula el ETA de cada coche a cada parada que tiene adelante en cada lote. Este contrato está escrito para que valga igual en los dos lugares:
 
 - Se define **una función pura**: `eta(candidato, punto, coche, contexto) → eta_modelo_s`, con entradas y salidas de abajo. No depende del DOM, de la red ni del reloj: todo lo variable es parámetro.
 - Si corre en el teléfono: el `punto` es el del usuario (parada, toque o ubicación). Si corre en el servidor: el `punto` es cada parada del recorrido que el coche tiene adelante (`stops[i]` proyectada sobre el recorrido) y la app interpola entre paradas para un punto cualquiera.
@@ -54,11 +54,11 @@ Vigente: el ONNX corre en el teléfono (`onnxruntime-web` 1.24.3, WASM). Alterna
 | escala de la suma de tramos | `log1p(suma)/8` | la calcula el ONNX |
 | flota / tránsito / `schedule_dev` | no entran | — |
 
-Medido sobre 20.000 filas de eval (v2b, MAE de la red): real 102,4 s; forzando `start_unknown = 1` y `time_since_start = 0` 103,1 s (+0,65); además sin coche de adelante 103,5 s. Las condiciones de producción cuestan < 1 % del error. **[a definir]** repetir la medición con el export vigente (v4) al armar F1.6.
+Medido sobre 20.000 filas de eval (v2b, MAE de la red): real 102,4 s; forzando `start_unknown = 1` y `time_since_start = 0` 103,1 s (+0,65); además sin coche de adelante 103,5 s. Las condiciones de producción cuestan < 1 % del error. **Pendiente (aprobado 2026-12-12):** repetir la medición con el export vigente (v4) al armar F1.6.
 
 ### `start_unknown` y coche de adelante en producción
 
-Se envía siempre `start_unknown = 1` y `time_since_start = 0` (la rama que el modelo entrenó con ≈ 16 % de las filas); aunque el cliente haya visto salir al coche, no se usa: un solo camino. **[propuesta]** Con el historial fuera de la app, el "coche de adelante" tampoco se arma: `time_since_last_bus = 3600 s` y `last_bus_found = 0` siempre (costo medido ≈ +0,35 s de MAE; ver `lote.md`, "Coche de adelante"). La referencia, el fixture y la implementación de `core` usan esos valores; `last_bus` queda en `red/` solo para la investigación (replay, entrenamiento).
+Se envía siempre `start_unknown = 1` y `time_since_start = 0` (la rama que el modelo entrenó con ≈ 16 % de las filas); aunque el cliente haya visto salir al coche, no se usa: un solo camino. **[aprobada 2026-12-12]** Con el historial fuera de la app, el "coche de adelante" tampoco se arma: `time_since_last_bus = 3600 s` y `last_bus_found = 0` siempre (costo medido ≈ +0,35 s de MAE; ver `lote.md`, "Coche de adelante"). La referencia, el fixture y la implementación de `core` usan esos valores; `last_bus` queda en `red/` solo para la investigación (replay, entrenamiento).
 
 ## Cálculo por candidato
 

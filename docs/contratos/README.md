@@ -24,7 +24,7 @@ caché ──publica──> lote (lote.md) ──> app ──usa──> modelo (
 
 - El **paquete** trae lo que describe la red (recorridos, modelo, `LABEL_LINE_MAP`, parámetros, calidad). El servidor es dueño de la versión activa.
 - El **recorrido** es lo que el servicio calcula por coche; el caché lo adjunta al **lote**. Cada lote dice con qué `paquete` se calculó.
-- El **modelo** define cómo se calcula el ETA dado un `recorrido`, un punto y el paquete; sirve igual si corre en el teléfono o en el servidor (decisión abierta del Roadmap).
+- El **modelo** define cómo se calcula el ETA dado un `recorrido`, un punto y el paquete; sirve igual si corre en el teléfono o en el servidor; corre en el teléfono (decidido 2026-11-28, ver Roadmap).
 
 ## Origen
 

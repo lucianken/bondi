@@ -1,6 +1,6 @@
 # Contrato: paquete de datos (versión 1)
 
-**Estado: propuesta (2026-11-27).** Lo escribe F1.1 y lo aprueba el usuario. Hasta la aprobación no se implementa nada contra él. Las decisiones que son una propuesta (no salen de una fuente) están marcadas **[propuesta]**; las cifras que faltan, **[a definir]**.
+**Estado: aprobado por el usuario (2026-12-12), con todas las propuestas como estaban** (marcadas abajo **[aprobada 2026-12-12]**). Escrito 2026-11-27 por F1.1. Las decisiones que son una propuesta (no salen de una fuente) están marcadas **[aprobada 2026-12-12]**; las cifras que faltan, **[a definir]**.
 
 Parte: **red** (lo produce `red/paquete/`) y **backend** (lo activa el servidor). Lo consume la app, el caché y el servicio de identificación de recorrido.
 
@@ -12,7 +12,7 @@ El paquete no tiene reglas de la app ni código: son datos. La app no lo interpr
 
 ## Identificador
 
-`paquete` es un string `AAAAMMDD-NN` (fecha de armado en UTC y número de armado del día, dos dígitos): `20261127-01`. **[propuesta]** Es el valor que viaja en el lote y que nombra la carpeta. Se compara por igualdad, nunca por orden: "el más nuevo" lo decide el servidor, no la app.
+`paquete` es un string `AAAAMMDD-NN` (fecha de armado en UTC y número de armado del día, dos dígitos): `20261127-01`. **[aprobada 2026-12-12]** Es el valor que viaja en el lote y que nombra la carpeta. Se compara por igualdad, nunca por orden: "el más nuevo" lo decide el servidor, no la app.
 
 ## Estructura de carpetas
 
@@ -55,7 +55,7 @@ La app baja `manifest.json` primero, verifica el `sha256` y los `bytes` de cada 
 
 ### `label_line_map.json`
 
-`LABEL_LINE_MAP` vigente, con su forma actual (versión 3 del mapa: `{ version, description, lines: { "<línea>": { agencies: [{agencyId, agencyName, from, to}], suffixes: [...] } }, other_lines }`). Es la única verdad de sufijo → línea, igual para entrenar y servir. La línea de un coche sale solo de acá, por el sufijo del label. Lo usa `packages/identificacion` del caché con la fecha del lote. La app no lo usa para identificar (el lote ya trae la línea); lo baja solo el laboratorio. **[propuesta]** El producto no baja este archivo: `archivos` lo lista, pero la app solo baja lo que su versión necesita, y el manifest permite saltearlo. (Los pendientes, `pending_label_work.json`, no viajan: son trabajo de la red, no dato publicado.)
+`LABEL_LINE_MAP` vigente, con su forma actual (versión 3 del mapa: `{ version, description, lines: { "<línea>": { agencies: [{agencyId, agencyName, from, to}], suffixes: [...] } }, other_lines }`). Es la única verdad de sufijo → línea, igual para entrenar y servir. La línea de un coche sale solo de acá, por el sufijo del label. Lo usa `packages/identificacion` del caché con la fecha del lote. La app no lo usa para identificar (el lote ya trae la línea); lo baja solo el laboratorio. **[aprobada 2026-12-12]** El producto no baja este archivo: `archivos` lo lista, pero la app solo baja lo que su versión necesita, y el manifest permite saltearlo. (Los pendientes, `pending_label_work.json`, no viajan: son trabajo de la red, no dato publicado.)
 
 ### `catalogo.json`
 
@@ -124,7 +124,7 @@ Parámetros que la app necesita para ubicar el punto del usuario y presentar el 
 | `punto_usuario.margin_m` | m | 20 | `assignment.margin_m` |
 | `punto_usuario.stop_max_perp_m` | m | 100 | `assignment.stop_max_perp_m` |
 | `punto_usuario.stop_fallback_perp_m` | m | 25 | `assignment.stop_fallback_perp_m` |
-| `eta.ts_offset_s` | s | 60 | hoy `CABA_TS_OFFSET_S` en `public/prediccion/core.js` **[propuesta]**: pasa al paquete para que corregirlo no toque la app (ver `modelo.md`). |
+| `eta.ts_offset_s` | s | 60 | hoy `CABA_TS_OFFSET_S` en `public/prediccion/core.js` **[aprobada 2026-12-12]**: pasa al paquete para que corregirlo no toque la app (ver `modelo.md`). |
 | `eta.min_rem_m` | m | 100 | `constants.min_rem_m` del modelo |
 | `eta.terminal_zone_m` | m | 300 | `constants.terminal_zone_m` (cabecera) |
 | `eta.stopped_mps` | m/s | 0,5 | `constants.stopped_mps` (coche quieto) |
@@ -162,9 +162,9 @@ Consecuencia: si cambian los recorridos, el modelo se reexporta en el mismo arma
 
 1. `red/paquete/` arma la carpeta localmente (export ONNX con verificación contra el checkpoint, recorridos de la fuente vigente, `manifest.json`) y corre el validador.
 2. Sube los archivos al almacenamiento de objetos y al final `manifest.json`.
-3. **Propone** el paquete al servidor. **[propuesta]** La forma de la propuesta (llamada a un endpoint del caché desde la CI, o un archivo `propuestas/<paquete>` en el almacenamiento) la fija F2.1; el contrato solo exige que publicar no active.
+3. **Propone** el paquete al servidor. **[aprobada 2026-12-12]** La forma de la propuesta (llamada a un endpoint del caché desde la CI, o un archivo `propuestas/<paquete>` en el almacenamiento) la fija F2.1; el contrato solo exige que publicar no active.
 
-Nada se borra: los paquetes viejos quedan para volver atrás. La política de retención (cuántos y por cuánto) es **[a definir]** en F2.1; propuesta: conservar los últimos 10 y los que estuvieron activos en los últimos 30 días.
+Nada se borra: los paquetes viejos quedan para volver atrás. Retención **[aprobada 2026-12-12]**: se conservan los últimos 10 y los que estuvieron activos en los últimos 30 días (lo implementa F2.1).
 
 ## Quién activa
 
