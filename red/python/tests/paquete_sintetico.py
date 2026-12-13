@@ -39,15 +39,17 @@ def _pt(east_m: float, north_m: float) -> tuple[float, float]:
     return LAT0 + north_m / M, LON0 + east_m / (M * math.cos(math.radians(LAT0)))
 
 
-def _recto(length_m: float, paso_m: float = 50.0,
-           norte_m: float = 0.0) -> list[tuple[float, float]]:
+def _recto(
+    length_m: float, paso_m: float = 50.0, norte_m: float = 0.0
+) -> list[tuple[float, float]]:
     """Recorrido recto este-oeste a `norte_m` metros al norte de LAT0, un punto cada `paso_m`."""
     n = int(round(length_m / paso_m))
     return [_pt(x * paso_m, norte_m) for x in range(n + 1)]
 
 
-def _shape(sid: str, name: str, short_name: str, pts: list[tuple[float, float]],
-           paradas_en_m: list[float]) -> dict:
+def _shape(
+    sid: str, name: str, short_name: str, pts: list[tuple[float, float]], paradas_en_m: list[float]
+) -> dict:
     """Shape del paquete: `points`, `cells` y `stops_m` derivados, `stops` sobre el recorrido."""
     length_m = ShapeGeo(pts).length_m
     # points se guarda a 6 decimales; cells y stops_m se derivan de esos puntos redondeados,
@@ -55,8 +57,9 @@ def _shape(sid: str, name: str, short_name: str, pts: list[tuple[float, float]],
     pts = [(round(la, 6), round(lo, 6)) for la, lo in pts]
     cells = celdas_de_recorrido(pts)
     # Paradas colocadas a lo largo del recorrido, proyectadas con la misma fórmula del contrato.
-    stops_pts = [pts[min(int(round(d / (length_m / (len(pts) - 1)))), len(pts) - 1)]
-                 for d in paradas_en_m]
+    stops_pts = [
+        pts[min(int(round(d / (length_m / (len(pts) - 1)))), len(pts) - 1)] for d in paradas_en_m
+    ]
     stops = [
         {"id": f"parada-{sid}-{i}", "name": f"Parada {i}", "lat": la, "lon": lo}
         for i, (la, lo) in enumerate(stops_pts)
@@ -81,12 +84,19 @@ def _recorridos() -> dict[str, dict]:
         "28": {
             "line": "28",
             "shapes": [
-                _shape("ida-28", "Línea 28: Ramal A", "28A", _recto(3000.0),
-                       [300.0, 1200.0, 2400.0]),
-                _shape("vuelta-28", "Línea 28: Ramal B", "28B",
-                       _recto(3000.0)[::-1], [600.0, 1800.0]),
-                _shape("paralela-28", "Línea 28: Paralela", "28P", _recto(2000.0, norte_m=110.0),
-                       [400.0, 1600.0]),
+                _shape(
+                    "ida-28", "Línea 28: Ramal A", "28A", _recto(3000.0), [300.0, 1200.0, 2400.0]
+                ),
+                _shape(
+                    "vuelta-28", "Línea 28: Ramal B", "28B", _recto(3000.0)[::-1], [600.0, 1800.0]
+                ),
+                _shape(
+                    "paralela-28",
+                    "Línea 28: Paralela",
+                    "28P",
+                    _recto(2000.0, norte_m=110.0),
+                    [400.0, 1600.0],
+                ),
             ],
         },
         "39": {
@@ -104,13 +114,15 @@ def _label_line_map() -> dict:
         "description": "LABEL_LINE_MAP sintético para tests",
         "lines": {
             "28": {
-                "agencies": [{"agencyId": "9", "agencyName": "AGENCIA 28", "from": "2026-01-01",
-                              "to": None}],
+                "agencies": [
+                    {"agencyId": "9", "agencyName": "AGENCIA 28", "from": "2026-01-01", "to": None}
+                ],
                 "suffixes": [{"suffix": "4045", "agencyId": "9", "from": "2026-01-01", "to": None}],
             },
             "39": {
-                "agencies": [{"agencyId": "1", "agencyName": "AGENCIA 39", "from": "2026-01-01",
-                              "to": None}],
+                "agencies": [
+                    {"agencyId": "1", "agencyName": "AGENCIA 39", "from": "2026-01-01", "to": None}
+                ],
                 "suffixes": [{"suffix": "146", "agencyId": "1", "from": "2026-01-01", "to": None}],
             },
         },
@@ -136,10 +148,18 @@ def _parametros() -> str:
     """
     return json.dumps(
         {
-            "punto_usuario": {"tol_m": 45, "margin_m": 20, "stop_max_perp_m": 100,
-                              "stop_fallback_perp_m": 25},
-            "eta": {"ts_offset_s": 60, "min_rem_m": 100, "terminal_zone_m": 300,
-                    "stopped_mps": 0.5},
+            "punto_usuario": {
+                "tol_m": 45,
+                "margin_m": 20,
+                "stop_max_perp_m": 100,
+                "stop_fallback_perp_m": 25,
+            },
+            "eta": {
+                "ts_offset_s": 60,
+                "min_rem_m": 100,
+                "terminal_zone_m": 300,
+                "stopped_mps": 0.5,
+            },
             "ping": {"max_ping_age_s": 600},
         },
         ensure_ascii=False,
@@ -204,7 +224,8 @@ def crear_paquete_valido(carpeta: Path) -> Path:
 
     recorridos = _recorridos()
     (raiz / "label_line_map.json").write_text(
-        json.dumps(_label_line_map(), ensure_ascii=False), encoding="utf-8")
+        json.dumps(_label_line_map(), ensure_ascii=False), encoding="utf-8"
+    )
     (raiz / "catalogo.json").write_text(json.dumps(_catalogo()), encoding="utf-8")
     # Parámetros con indentación: deja espacios en posiciones seguras de mutar en los tests
     # (el byte 10 es un espacio dentro de `punto_usuario`, no un carácter clave).
@@ -217,7 +238,8 @@ def crear_paquete_valido(carpeta: Path) -> Path:
             encoding="utf-8",
         )
     (raiz / "modelo" / "manifest.json").write_text(
-        json.dumps(_manifest_modelo(recorridos)), encoding="utf-8")
+        json.dumps(_manifest_modelo(recorridos)), encoding="utf-8"
+    )
     # ONNX falso: el validador (R1) solo comprueba que exista y figure en `archivos`.
     (raiz / "modelo" / "path_eta.onnx").write_bytes(b"onnx-falso-para-tests")
 

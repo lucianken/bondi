@@ -8,7 +8,6 @@ que se prueba y no por R3 (salvo en los casos de R3).
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -45,9 +44,8 @@ def _escribir_json(raiz: Path, ruta: str, data: dict) -> None:
 def _tiene_problema(problemas: list[str], codigo: str, subcadena: str | None = None) -> bool:
     """True si hay algún problema que empieza con `codigo` y contiene `subcadena`."""
     for p in problemas:
-        if p.startswith(codigo):
-            if subcadena is None or subcadena.lower() in p.lower():
-                return True
+        if p.startswith(codigo) and (subcadena is None or subcadena.lower() in p.lower()):
+            return True
     return False
 
 
@@ -91,13 +89,17 @@ def test_contratos_version_invalida_se_rechaza_con_R2(paquete: Path, campo: str,
         ("modelo", "2"),  # falta .m
     ],
 )
-def test_contratos_modelo_version_invalida_se_rechaza_con_R2(paquete: Path, campo_manifest: str, valor):
+def test_contratos_modelo_version_invalida_se_rechaza_con_R2(
+    paquete: Path, campo_manifest: str, valor
+):
     """`contratos.modelo` y `modelo.contrato` son strings "M.m" con M == 2 y m >= 3."""
     manifest = _leer_manifest(paquete)
     manifest["contratos"][campo_manifest] = valor
     _escribir_manifest(paquete, manifest)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R2", "modelo"), f"esperaba R2 para contratos.{campo_manifest}={valor!r}"
+    assert _tiene_problema(problemas, "R2", "modelo"), (
+        f"esperaba R2 para contratos.{campo_manifest}={valor!r}"
+    )
 
 
 @pytest.mark.parametrize(
@@ -151,7 +153,7 @@ def test_archivo_nuevo_sin_declarar_se_rechaza_con_R3(paquete: Path):
 def test_archivo_declarado_que_no_existe_se_rechaza_con_R3(paquete: Path):
     """Si un archivo figura en `archivos` pero no existe en la carpeta, R3 lo rechaza."""
     raiz = paquete
-    manifest = _leer_manifest(raiz)
+    _leer_manifest(raiz)
     # Borramos un archivo que figura en `archivos`
     ruta_borrada = "parametros.json"
     (raiz / ruta_borrada).unlink()
@@ -176,7 +178,9 @@ def test_archivo_declarado_que_no_existe_se_rechaza_con_R3(paquete: Path):
         ("paradas_compartidas/39.json", "paradas_compartidas/39.json"),
     ],
 )
-def test_archivo_obligatorio_ausente_se_rechaza_con_R3(paquete: Path, ruta: str, nombre_esperado: str):
+def test_archivo_obligatorio_ausente_se_rechaza_con_R3(
+    paquete: Path, ruta: str, nombre_esperado: str
+):
     """Cada archivo obligatorio del contrato tiene que existir; si falta, R3 lo informa."""
     raiz = paquete
     (raiz / ruta).unlink()
@@ -203,8 +207,10 @@ def test_archivo_obligatorio_ausente_se_rechaza_con_R3(paquete: Path, ruta: str,
         ("paradas_compartidas/12a.json", "12a"),
     ],
 )
-def test_linea_invalida_en_nombre_de_archivo_se_rechaza_con_R4(paquete: Path, nombre_archivo: str, linea_invalida: str):
-    """En nombres de `recorridos/` y `paradas_compartidas/`, las líneas son 1–199 sin ceros a la izquierda."""
+def test_linea_invalida_en_nombre_de_archivo_se_rechaza_con_R4(
+    paquete: Path, nombre_archivo: str, linea_invalida: str
+):
+    """En `recorridos/` y `paradas_compartidas/`, las líneas son 1–199 sin ceros a la izquierda."""
     raiz = paquete
     # Creamos el archivo inválido
     (raiz / nombre_archivo).write_text(json.dumps({}), encoding="utf-8")
@@ -269,7 +275,9 @@ def test_linea_habilitada_que_no_esta_en_modelo_se_rechaza_con_R5(paquete: Path)
     _escribir_json(raiz, "calidad.json", calidad)
     reescribir_archivos(raiz)
     problemas = validar(raiz)
-    assert _tiene_problema(problemas, "R5", "100"), "esperaba R5 por línea habilitada fuera del modelo"
+    assert _tiene_problema(problemas, "R5", "100"), (
+        "esperaba R5 por línea habilitada fuera del modelo"
+    )
 
 
 def test_linea_habilitada_sin_recorridos_se_rechaza_con_R5(paquete: Path):
@@ -281,7 +289,9 @@ def test_linea_habilitada_sin_recorridos_se_rechaza_con_R5(paquete: Path):
     _escribir_json(raiz, "calidad.json", calidad)
     reescribir_archivos(raiz)
     problemas = validar(raiz)
-    assert _tiene_problema(problemas, "R5", "101"), "esperaba R5 por línea habilitada sin recorridos"
+    assert _tiene_problema(problemas, "R5", "101"), (
+        "esperaba R5 por línea habilitada sin recorridos"
+    )
 
 
 # --- Mutaciones de conteos que R6 debe rechazar ---
@@ -295,7 +305,9 @@ def test_lineas_habilitadas_mal_contado_se_rechaza_con_R6(paquete: Path):
     manifest["lineas"]["habilitadas"] = 99
     _escribir_manifest(raiz, manifest)
     problemas = validar(raiz)
-    assert _tiene_problema(problemas, "R6", "habilitadas"), "esperaba R6 por habilitadas mal contado"
+    assert _tiene_problema(problemas, "R6", "habilitadas"), (
+        "esperaba R6 por habilitadas mal contado"
+    )
 
 
 def test_lineas_total_mal_contado_se_rechaza_con_R6(paquete: Path):
@@ -340,3 +352,12 @@ def test_modelo_contrato_distinto_a_contract_version_se_rechaza_con_R6(paquete: 
     reescribir_archivos(raiz)
     problemas = validar(raiz)
     assert _tiene_problema(problemas, "R6", "contrato"), "esperaba R6 por modelo.contrato distinto"
+
+
+@pytest.mark.parametrize("campo", ["paquete", "lote", "recorrido"])
+def test_contrato_faltante_se_rechaza_con_R2(paquete: Path, campo: str):
+    """`contratos.paquete`, `contratos.lote` y `contratos.recorrido` son obligatorios (valen 1)."""
+    manifest = _leer_manifest(paquete)
+    del manifest["contratos"][campo]
+    _escribir_manifest(paquete, manifest)
+    assert _tiene_problema(validar(paquete), "R2", campo)

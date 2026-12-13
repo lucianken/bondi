@@ -161,10 +161,10 @@ def _validar_contratos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
 
     # Validar contratos.paquete, contratos.lote, contratos.recorrido: todos 1
     for campo in ["paquete", "lote", "recorrido"]:
-        if campo in contratos:
-            valor = contratos[campo]
-            if valor != 1:
-                problemas.append(f"R2: contratos.{campo} debe ser 1, es {valor!r}")
+        if campo not in contratos:
+            problemas.append(f"R2: falta contratos.{campo} (tiene que ser 1)")
+        elif contratos[campo] != 1:
+            problemas.append(f"R2: contratos.{campo} debe ser 1, es {contratos[campo]!r}")
 
     # Validar contratos.modelo: string "M.m" con M == 2 y m >= 3
     if "modelo" in contratos:
@@ -293,7 +293,7 @@ def _validar_archivos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
         "parametros.json",
         "calidad.json",
         "modelo/manifest.json",
-        "modelo/path_eta.onnx"
+        "modelo/path_eta.onnx",
     ]
 
     for obligatorio in obligatorios:
@@ -313,11 +313,11 @@ def _validar_archivos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
                 if (
                     "reshaped_from" in manifest_modelo
                     and isinstance(manifest_modelo["reshaped_from"], dict)
+                    and "lines_without_shapes" in manifest_modelo["reshaped_from"]
                 ):
-                    if "lines_without_shapes" in manifest_modelo["reshaped_from"]:
-                        lineas_sin_shapes = set(
-                            manifest_modelo["reshaped_from"]["lines_without_shapes"]
-                        )
+                    lineas_sin_shapes = set(
+                        manifest_modelo["reshaped_from"]["lines_without_shapes"]
+                    )
 
                 # Verificar recorridos y paradas_compartidas para cada línea del modelo
                 # (excepto las que están en lines_without_shapes)
@@ -382,9 +382,7 @@ def _validar_lineas(manifest: dict[str, Any], carpeta: Path) -> list[str]:
                     if not re.match(r"^([1-9][0-9]?|[1-9][0-9]{2})$", linea):
                         problemas.append(f"R4: línea inválida {linea!r} en calidad.json")
                     elif int(linea) < 1 or int(linea) > 199:
-                        problemas.append(
-                            f"R4: línea {linea} fuera de rango 1-199 en calidad.json"
-                        )
+                        problemas.append(f"R4: línea {linea} fuera de rango 1-199 en calidad.json")
         except Exception:
             pass
 
@@ -500,12 +498,11 @@ def _validar_conteos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
             pass
 
     # Validar lineas.total
-    if "total" in lineas and len(lineas_modelo) > 0:
-        if lineas["total"] != len(lineas_modelo):
-            problemas.append(
-                f"R6: lineas.total es {lineas['total']}, pero el modelo tiene "
-                f"{len(lineas_modelo)} líneas"
-            )
+    if "total" in lineas and len(lineas_modelo) > 0 and lineas["total"] != len(lineas_modelo):
+        problemas.append(
+            f"R6: lineas.total es {lineas['total']}, pero el modelo tiene "
+            f"{len(lineas_modelo)} líneas"
+        )
 
     # Validar lineas.habilitadas
     if "habilitadas" in lineas:
@@ -516,7 +513,8 @@ def _validar_conteos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
                 calidad = json.loads(ruta_calidad.read_text(encoding="utf-8"))
                 if isinstance(calidad, dict) and "lineas" in calidad:
                     habilitadas_real = sum(
-                        1 for datos in calidad["lineas"].values()
+                        1
+                        for datos in calidad["lineas"].values()
                         if isinstance(datos, dict) and datos.get("habilitada") is True
                     )
             except Exception:
@@ -529,28 +527,29 @@ def _validar_conteos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
             )
 
     # Validar modelo.lineas
-    if "lineas" in modelo and len(lineas_modelo) > 0:
-        if modelo["lineas"] != len(lineas_modelo):
-            problemas.append(
-                f"R6: modelo.lineas es {modelo['lineas']}, pero el modelo tiene "
-                f"{len(lineas_modelo)} líneas"
-            )
+    if "lineas" in modelo and len(lineas_modelo) > 0 and modelo["lineas"] != len(lineas_modelo):
+        problemas.append(
+            f"R6: modelo.lineas es {modelo['lineas']}, pero el modelo tiene "
+            f"{len(lineas_modelo)} líneas"
+        )
 
     # Validar modelo.version
-    if "version" in modelo and model_version is not None:
-        if modelo["version"] != model_version:
-            problemas.append(
-                f"R6: modelo.version es {modelo['version']!r}, pero modelo/manifest.json "
-                f"tiene {model_version!r}"
-            )
+    if "version" in modelo and model_version is not None and modelo["version"] != model_version:
+        problemas.append(
+            f"R6: modelo.version es {modelo['version']!r}, pero modelo/manifest.json "
+            f"tiene {model_version!r}"
+        )
 
     # Validar modelo.contrato
-    if "contrato" in modelo and contract_version is not None:
-        if modelo["contrato"] != contract_version:
-            problemas.append(
-                f"R6: modelo.contrato es {modelo['contrato']!r}, pero modelo/manifest.json "
-                f"tiene {contract_version!r}"
-            )
+    if (
+        "contrato" in modelo
+        and contract_version is not None
+        and modelo["contrato"] != contract_version
+    ):
+        problemas.append(
+            f"R6: modelo.contrato es {modelo['contrato']!r}, pero modelo/manifest.json "
+            f"tiene {contract_version!r}"
+        )
 
     return problemas
 
@@ -611,9 +610,7 @@ def _validar_recorridos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
                 problemas.append(f"R7: línea {linea} - cada shape debe ser un objeto JSON")
                 continue
             total_shapes += 1
-            problemas_shape, n_cells_shape = _validar_shape(
-                linea, shape, stops_feature, ids_vistos
-            )
+            problemas_shape, n_cells_shape = _validar_shape(linea, shape, stops_feature, ids_vistos)
             total_cells += n_cells_shape
             problemas.extend(problemas_shape)
 
@@ -646,13 +643,9 @@ def _validar_shape(
         "stops",
     ):
         if campo not in shape:
-            problemas.append(
-                f"R7: línea {linea} - falta el campo obligatorio `{campo}` en shape"
-            )
+            problemas.append(f"R7: línea {linea} - falta el campo obligatorio `{campo}` en shape")
     shape_id = shape.get("id")
-    nombre = (
-        f"shape {shape_id!r}" if isinstance(shape_id, str) else "shape sin id"
-    )
+    nombre = f"shape {shape_id!r}" if isinstance(shape_id, str) else "shape sin id"
 
     points = shape.get("points")
     if not isinstance(points, list):
@@ -698,8 +691,7 @@ def _validar_shape(
     if isinstance(cells, list) and isinstance(n_cells, int):
         if n_cells != len(cells) // 2:
             problemas.append(
-                f"R7: línea {linea} - {nombre} - `n_cells` es {n_cells}, esperaba "
-                f"{len(cells) // 2}"
+                f"R7: línea {linea} - {nombre} - `n_cells` es {n_cells}, esperaba {len(cells) // 2}"
             )
         else:
             n_cells_valido = n_cells
@@ -811,9 +803,7 @@ def _validar_catalogo(manifest: dict[str, Any], carpeta: Path) -> list[str]:
 
     for linea in lineas_recorridos:
         if linea not in lineas_catalogo:
-            problemas.append(
-                f"R8: línea {linea} tiene recorridos pero no figura en catalogo.json"
-            )
+            problemas.append(f"R8: línea {linea} tiene recorridos pero no figura en catalogo.json")
 
     # Validar cada línea del catálogo
     for linea, datos in lineas_catalogo.items():
@@ -928,7 +918,7 @@ def _validar_label_line_map(manifest: dict[str, Any], carpeta: Path) -> list[str
     # Agrupar todas las vigencias por sufijo
     vigencias_por_sufijo: dict[str, list[tuple[str, str | None]]] = {}
 
-    for linea, datos in lines.items():
+    for datos in lines.values():
         if not isinstance(datos, dict) or "suffixes" not in datos:
             continue
 

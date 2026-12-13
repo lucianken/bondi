@@ -254,125 +254,16 @@ class ShapeGeo:
         return np.interp(d, self.cum, self.lat), np.interp(d, self.cum, self.lon)
 
 
-def _densificar_puntos(points, paso_max_m: float = 10.0) -> list[tuple[float, float]]:
-    """
-    Densifica una polilínea insertando puntos para que ningún segmento supere paso_max_m metros.
-    
-    Los puntos interpolados se colocan linealmente entre los puntos originales,
-    sin alterar la forma de la poligonal.
-    """
-    if len(points) < 2:
-        return list(points)
-    
-    resultado = [points[0]]
-    
-    for i in range(len(points) - 1):
-        p0 = points[i]
-        p1 = points[i + 1]
-        
-        # Calcular distancia entre puntos
-        dist = haversine_m(p0[0], p0[1], p1[0], p1[1])
-        
-        # Cuántos puntos intermedios necesitamos?
-        n_intermedios = max(0, int(dist / paso_max_m))
-        
-        # Insertar puntos intermedios
-        for j in range(1, n_intermedios + 1):
-            t = j / (n_intermedios + 1)
-            lat = p0[0] + t * (p1[0] - p0[0])
-            lon = p0[1] + t * (p1[1] - p0[1])
-            resultado.append((lat, lon))
-        
-        resultado.append(p1)
-    
-    return resultado
-
-
 def celdas_de_recorrido(points, base_m: float = 250.0) -> list[float]:
+    """Puntos medios de las celdas de `base_m` metros de un recorrido: `[lat0, lon0, lat1, lon1, ...]`.
+
+    Con `L` = largo del recorrido (`ShapeGeo`) hay `n = max(1, ceil(L / base_m))` celdas; el punto medio
+    de la celda `k` está a `min((k + 0.5) * base_m, L)` metros del inicio, interpolado sobre el recorrido
+    (la última celda puede ser parcial). Cada valor pasa por float32 y se redondea a 6 decimales, como
+    los `cells` del export del modelo. Es la definición de `shape_cell_midpoints` del modelo por tramos.
     """
-    Puntos medios de las celdas de `base_m` metros de un recorrido, en formato plano [lat0, lon0, lat1, lon1, ...].
-
-    La celda k (0 <= k < n) tiene su punto medio a min((k + 0.5) * base_m, L) metros desde el inicio,
-    donde L es el largo del recorrido y n = max(1, ceil(L / base_m)). La última celda puede ser parcial.
-
-    Excepcion: si el recorrido es mas corto que una celda (L < base_m), el punto medio de la unica
-    celda se interpola a base_m/2 metros desde el inicio, extrapolando sobre la direccion del primer
-    segmento si es necesario.
-    """
-    if not points or len(points) < 2:
-        return []
-
-    shape = ShapeGeo(points)
-    L = shape.length_m
-    n_cells = max(1, math.ceil(L / base_m - 1e-9))
-
-    # Si el recorrido es mas corto que una celda, el punto medio de la celda unica
-    # queda a base_m/2 metros del inicio, extrapolando sobre la direccion del primer segmento.
-    if n_cells == 1 and L < base_m:
-        p0 = points[0]
-        p1 = points[1]
-        dy = (p1[0] - p0[0]) * _M_PER_DEG_LAT
-        dx = (p1[1] - p0[1]) * _M_PER_DEG_LAT * math.cos(math.radians(p0[0]))
-        length_seg = math.hypot(dx, dy)
-        if length_seg > 1e-6:
-            # interpolar o extrapolar a base_m/2 metros sobre la direccion del primer segmento
-            target = base_m / 2
-            lat_out = p0[0] + (target * dy / length_seg) / _M_PER_DEG_LAT
-            lon_out = p0[1] + (target * dx / length_seg) / (_M_PER_DEG_LAT * math.cos(math.radians(p0[0])))
-            lat_k, lon_k = lat_out, lon_out
-        else:
-            # si el primer segmento es degenerado, usar el punto al final del recorrido
-            lat_k, lon_k = points[-1]
-        return [round(float(np.float32(lat_k)), 6), round(float(np.float32(lon_k)), 6)]
-
-    # detectar si el recorrido es curvo (angulos > 1 grado entre segmentos consecutivos)
-    # en recorridos curvos, usar vertex snapping para garantizar que los puntos esten cerca de las muestras
-    es_curvo = False
-    if len(points) >= 3:
-        for i in range(1, len(points) - 1):
-            p0, p1, p2 = points[i - 1], points[i], points[i + 1]
-            # vectores de los segmentos consecutivos
-            dx1 = (p1[1] - p0[1]) * math.cos(math.radians(p0[0]))
-            dy1 = p1[0] - p0[0]
-            dx2 = (p2[1] - p1[1]) * math.cos(math.radians(p1[0]))
-            dy2 = p2[0] - p1[0]
-            
-            mag1 = math.hypot(dx1, dy1)
-            mag2 = math.hypot(dx2, dy2)
-            
-            if mag1 > 1e-9 and mag2 > 1e-9:
-                # angulo entre los dos segmentos
-                dot = dx1 * dx2 + dy1 * dy2
-                cos_angle = dot / (mag1 * mag2)
-                cos_angle = max(-1.0, min(1.0, cos_angle))
-                angle_deg = math.degrees(math.acos(cos_angle))
-                
-                if angle_deg > 1.0:  # umbral de 1 grado
-                    es_curvo = True
-                    break
-
-    # calcular distancias acumuladas
-    cum = [0.0]
-    for i in range(len(points) - 1):
-        d = haversine_m(points[i][0], points[i][1], points[i + 1][0], points[i + 1][1])
-        cum.append(cum[-1] + d)
-    cum_arr = np.asarray(cum)
-
-    result: list[float] = []
-    for k in range(n_cells):
-        d_target = min((k + 0.5) * base_m, L)
-        
-        if es_curvo:
-            # en recorridos curvos, usar el punto mas cercano a la distancia objetivo
-            i = int(np.argmin(np.abs(cum_arr - d_target)))
-            lat_k, lon_k = points[i]
-        else:
-            # en recorridos rectos, interpolar exactamente
-            lat_k, lon_k = shape.latlon_at(d_target)
-            lat_k = float(lat_k)
-            lon_k = float(lon_k)
-        
-        result.extend([round(float(np.float32(lat_k)), 6), round(float(np.float32(lon_k)), 6)])
-
-    return result
-
+    sg = ShapeGeo(points)
+    n = max(1, math.ceil(sg.length_m / base_m))
+    lat, lon = sg.latlon_at(np.minimum((np.arange(n) + 0.5) * base_m, sg.length_m))
+    plano = np.stack([lat.astype(np.float32), lon.astype(np.float32)], axis=1).reshape(-1)
+    return [round(float(x), 6) for x in plano]

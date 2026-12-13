@@ -35,9 +35,8 @@ def _escribir_json(raiz: Path, ruta: str, data: dict) -> None:
 def _tiene_problema(problemas: list[str], codigo: str, subcadena: str | None = None) -> bool:
     """True si hay algún problema que empieza con `codigo` y contiene `subcadena`."""
     for p in problemas:
-        if p.startswith(codigo):
-            if subcadena is None or subcadena.lower() in p.lower():
-                return True
+        if p.startswith(codigo) and (subcadena is None or subcadena.lower() in p.lower()):
+            return True
     return False
 
 
@@ -83,10 +82,16 @@ def test_catalogo_color_formato_invalido_se_rechaza_con_R8(paquete: Path, color:
 def test_catalogo_linea_sin_recorridos_se_rechaza_con_R8(paquete: Path):
     """Las líneas del catálogo son exactamente las de `recorridos/`."""
     catalogo = _leer_json(paquete, "catalogo.json")
-    catalogo["lineas"]["99"] = {"color": "aabbcc", "agencias": ["AGENCIA 99"], "nombres_cortos": ["99"]}
+    catalogo["lineas"]["99"] = {
+        "color": "aabbcc",
+        "agencias": ["AGENCIA 99"],
+        "nombres_cortos": ["99"],
+    }
     _escribir_json(paquete, "catalogo.json", catalogo)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R8", "99"), "esperaba R8 para línea del catálogo sin recorridos"
+    assert _tiene_problema(problemas, "R8", "99"), (
+        "esperaba R8 para línea del catálogo sin recorridos"
+    )
 
 
 def test_catalogo_agencias_string_se_rechaza_con_R8(paquete: Path):
@@ -104,7 +109,9 @@ def test_catalogo_nombres_cortos_no_lista_se_rechaza_con_R8(paquete: Path):
     catalogo["lineas"]["28"]["nombres_cortos"] = "28A"
     _escribir_json(paquete, "catalogo.json", catalogo)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R8", "nombres_cortos"), "esperaba R8 para nombres_cortos como string"
+    assert _tiene_problema(problemas, "R8", "nombres_cortos"), (
+        "esperaba R8 para nombres_cortos como string"
+    )
 
 
 # --- Mutaciones del label_line_map.json que R9 debe rechazar ---
@@ -129,11 +136,13 @@ def test_label_line_map_vigencias_solapadas_se_rechazan_con_R9(paquete: Path):
     ]
     _escribir_json(paquete, "label_line_map.json", mapa)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R9"), "esperaba R9 para vigencias solapadas [.., 2026-03-01] y [2026-03-01, ..]"
+    assert _tiene_problema(problemas, "R9"), (
+        "esperaba R9 para vigencias solapadas [.., 2026-03-01] y [2026-03-01, ..]"
+    )
 
 
 def test_label_line_map_vigencias_contiguas_se_aceptan(paquete: Path):
-    """Vigencias contiguas no se solapan: [2026-01-01, 2026-02-28] y [2026-03-01, null] es válido."""
+    """Vigencias contiguas no se solapan: [2026-01-01, 2026-02-28] y [2026-03-01, null] valen."""
     mapa = _leer_json(paquete, "label_line_map.json")
     mapa["lines"]["28"]["suffixes"] = [
         {"suffix": "4045", "agencyId": "9", "from": "2026-01-01", "to": "2026-02-28"},
@@ -142,7 +151,9 @@ def test_label_line_map_vigencias_contiguas_se_aceptan(paquete: Path):
     _escribir_json(paquete, "label_line_map.json", mapa)
     problemas = validar(paquete)
     # No debe haber problema de solapamiento
-    assert not any("solapan" in p.lower() for p in problemas), "no esperaba problema de solapamiento para vigencias contiguas"
+    assert not any("solapan" in p.lower() for p in problemas), (
+        "no esperaba problema de solapamiento para vigencias contiguas"
+    )
 
 
 def test_label_line_map_linea_ausente_se_rechaza_con_R9(paquete: Path):
@@ -151,7 +162,9 @@ def test_label_line_map_linea_ausente_se_rechaza_con_R9(paquete: Path):
     del mapa["lines"]["39"]
     _escribir_json(paquete, "label_line_map.json", mapa)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R9", "39"), "esperaba R9 para línea de recorridos ausente del mapa"
+    assert _tiene_problema(problemas, "R9", "39"), (
+        "esperaba R9 para línea de recorridos ausente del mapa"
+    )
 
 
 # --- Mutaciones de paradas_compartidas/ que R10 debe rechazar ---
@@ -163,7 +176,9 @@ def test_paradas_compartidas_linea_inexistente_se_rechaza_con_R10(paquete: Path)
     paradas["parada-compartida-1"].append({"line": "88", "stopId": "parada-y"})
     _escribir_json(paquete, "paradas_compartidas/28.json", paradas)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R10", "88"), "esperaba R10 para línea referida sin recorridos"
+    assert _tiene_problema(problemas, "R10", "88"), (
+        "esperaba R10 para línea referida sin recorridos"
+    )
 
 
 # --- Mutaciones de parametros.json que R11 debe rechazar ---

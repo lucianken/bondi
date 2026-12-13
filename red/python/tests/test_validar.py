@@ -103,7 +103,9 @@ def test_campo_objetivo_ausente_se_rechaza_con_R1(paquete: Path, campo: str):
     del manifest[campo]
     # Se escribe sin recalcular `archivos`: si el campo borrado fuera `archivos`,
     # `reescribir_archivos` lo restauraría y la mutación no se observaría.
-    (paquete / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    (paquete / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
+    )
     problemas = validar(paquete)
     assert any(p.startswith("R1") for p in problemas), f"esperaba R1 al quitar {campo}"
 

@@ -8,7 +8,7 @@ import math
 import numpy as np
 import pytest
 
-from red.geometria import celdas_de_recorrido, haversine_m
+from red.geometria import ShapeGeo, ShapeIndex, celdas_de_recorrido, haversine_m
 
 M = 111_320.0
 LAT0 = -34.60
@@ -54,26 +54,28 @@ def test_recorrido_de_600_m_tiene_tres_celdas_con_sus_puntos_medios():
 
 
 def test_recorrido_mas_corto_que_una_celda_produce_una_sola_celda():
-    """Un recorrido de 100 m (menos de una celda de 250 m) produce exactamente 1 celda."""
+    """Un recorrido de 100 m (menos de una celda de 250 m): 1 celda, con su punto en el final."""
     pts = recto(100.0)
     celdas = celdas_de_recorrido(pts, base_m=250.0)
 
     assert len(celdas) == 2
     lat, lon = celdas[0], celdas[1]
-    # el punto medio de la única celda queda a 125 m del inicio
+    # min(125, 100) = 100: el punto de la única celda queda en el final del recorrido
     dist = haversine_m(pts[0][0], pts[0][1], lat, lon)
-    assert dist == pytest.approx(125.0, abs=1.0)
+    assert dist == pytest.approx(100.0, abs=1.0)
 
 
 def test_el_resultado_es_par_y_sus_valores_son_float_redondeados_a_seis_decimales():
     """El resultado tiene largo par y cada valor es un float con <= 6 decimales."""
-    pts = recto(1500.0)
+    pts = recto(
+        1490.0, paso_m=10.0
+    )  # lejos del borde: un largo múltiplo exacto depende del redondeo
     celdas = celdas_de_recorrido(pts, base_m=250.0)
 
     # largo par
     assert len(celdas) % 2 == 0
 
-    # cantidad de celdas correcta: ceil(1500 / 250) = 6
+    # cantidad de celdas correcta: ceil(1490 / 250) = 6
     assert len(celdas) == 12
 
     # todos los valores son float redondeados a <= 6 decimales
@@ -86,13 +88,13 @@ def test_el_resultado_es_par_y_sus_valores_son_float_redondeados_a_seis_decimale
 
 def test_base_m_personalizado_cambia_la_cantidad_de_celdas():
     """Con `base_m` distinto, la cantidad de celdas se calcula con esa base."""
-    pts = recto(1000.0)
+    pts = recto(990.0, paso_m=10.0)  # lejos del borde, como arriba
 
-    # con base 500 m: ceil(1000/500) = 2 celdas
+    # con base 500 m: ceil(990/500) = 2 celdas
     celdas_500 = celdas_de_recorrido(pts, base_m=500.0)
     assert len(celdas_500) == 4
 
-    # con base 100 m: ceil(1000/100) = 10 celdas
+    # con base 100 m: ceil(990/100) = 10 celdas
     celdas_100 = celdas_de_recorrido(pts, base_m=100.0)
     assert len(celdas_100) == 20
 
@@ -139,8 +141,11 @@ def test_los_puntos_medios_sobre_una_curva_quedan_cerca_del_recorrido():
     lat = celdas[0::2]
     lon = celdas[1::2]
 
-    # cada punto medio debe estar a menos de 10 m de algún punto del recorrido
-    # (verificamos que interpoló sobre el recorrido, no fuera de él)
-    for lat_m, lon_m in zip(lat, lon, strict=True):
-        dist_min = min(haversine_m(lat_m, lon_m, p[0], p[1]) for p in pts)
-        assert dist_min < 10.0
+    # cada punto medio está sobre el recorrido (a menos de 1 m de la línea, no de sus vértices)
+    # y a (k + 0.5) * 250 m del inicio medidos a lo largo, salvo el último (en el final)
+    si = ShapeIndex(pts)
+    largo = ShapeGeo(pts).length_m
+    for k, (lat_m, lon_m) in enumerate(zip(lat, lon, strict=True)):
+        a_lo_largo, perp = si.project(lat_m, lon_m)
+        assert perp < 1.0
+        assert a_lo_largo == pytest.approx(min((k + 0.5) * 250.0, largo), abs=1.0)

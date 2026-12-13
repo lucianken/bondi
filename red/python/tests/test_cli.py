@@ -44,7 +44,9 @@ def _mutar_manifest(raiz: Path, campo: str, valor: object) -> None:
 # --- El paquete sintético válido sale con 0 y un solo mensaje -------------------------------
 
 
-def test_validar_paquete_valido_sale_con_cero(paquete: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_validar_paquete_valido_sale_con_cero(
+    paquete: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     assert main(["validar", str(paquete)]) == 0
     salida = capsys.readouterr().out
     lineas = [linea.strip() for linea in salida.splitlines() if linea.strip()]
@@ -70,7 +72,9 @@ def test_validar_contratos_lote_desconocido_sale_con_uno(
     paquete: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """`contratos.lote = 2` (versión que el código no conoce) es problema de R2."""
-    _mutar_manifest(paquete, "contratos", {"paquete": 1, "lote": 2, "recorrido": 1, "modelo": "2.3"})
+    _mutar_manifest(
+        paquete, "contratos", {"paquete": 1, "lote": 2, "recorrido": 1, "modelo": "2.3"}
+    )
     assert main(["validar", str(paquete)]) == 1
     salida = capsys.readouterr().out
     lineas = [linea.strip() for linea in salida.splitlines() if linea.strip()]

@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 
 from paquete_sintetico import crear_paquete_valido, reescribir_archivos
-from red.geometria import ShapeGeo
 from red.paquete import validar
 
 M = 111_320.0
@@ -41,9 +40,8 @@ def _escribir_json(raiz: Path, ruta: str, data: dict) -> None:
 def _tiene_problema(problemas: list[str], codigo: str, subcadena: str | None = None) -> bool:
     """True si hay algún problema que empieza con `codigo` y contiene `subcadena`."""
     for p in problemas:
-        if p.startswith(codigo):
-            if subcadena is None or subcadena.lower() in p.lower():
-                return True
+        if p.startswith(codigo) and (subcadena is None or subcadena.lower() in p.lower()):
+            return True
     return False
 
 
@@ -56,21 +54,9 @@ def _recorridos_de(raiz: Path, linea: str) -> dict:
     return _leer_json(raiz, f"recorridos/{linea}.json")
 
 
-def _primer_shape_de(raiz: Path, linea: str) -> dict:
-    return _recorridos_de(raiz, linea)["shapes"][0]
-
-
 def _puntos_a_lista(pts: list[tuple[float, float]]) -> list[float]:
     """Convierte pares (lat, lon) a lista plana [lat0, lon0, lat1, lon1, ...]."""
     return [round(v, 6) for par in pts for v in par]
-
-
-def _mover_punto(pts: list[tuple[float, float]], idx: int, east_m: float, north_m: float) -> list[tuple[float, float]]:
-    """Mueve el punto idx de la lista de `east_m` y `north_m` metros."""
-    resultado = list(pts)
-    la, lo = resultado[idx]
-    resultado[idx] = (la + north_m / M, lo + east_m / (M * math.cos(math.radians(la))))
-    return resultado
 
 
 def _mover_parada(shape: dict, idx: int, east_m: float, north_m: float) -> dict:
@@ -100,7 +86,9 @@ def test_line_del_recorrido_distinta_al_nombre_del_archivo_se_rechaza_con_R7(paq
     recorridos["line"] = "39"
     _escribir_json(paquete, "recorridos/28.json", recorridos)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R7", "línea 28"), "esperaba R7 por line != 28 en recorridos/28.json"
+    assert _tiene_problema(problemas, "R7", "línea 28"), (
+        "esperaba R7 por line != 28 en recorridos/28.json"
+    )
 
 
 # --- Mutaciones de campos obligatorios ausentes que R7 debe rechazar ---
@@ -130,9 +118,9 @@ def test_ids_de_shape_repetidos_se_rechazan_con_R7(paquete: Path):
     recorridos["shapes"][1]["id"] = recorridos["shapes"][0]["id"]
     _escribir_json(paquete, "recorridos/28.json", recorridos)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R7", "repetido") or _tiene_problema(problemas, "R7", "duplicado"), (
-        "esperaba R7 por ids de shape repetidos"
-    )
+    assert _tiene_problema(problemas, "R7", "repetido") or _tiene_problema(
+        problemas, "R7", "duplicado"
+    ), "esperaba R7 por ids de shape repetidos"
 
 
 def test_ids_de_shape_repetidos_entre_lineas_se_rechazan_con_R7(paquete: Path):
@@ -258,7 +246,9 @@ def test_points_reemplazados_dejando_cells_y_stops_m_viejos_se_rechaza_con_R7(pa
     recorridos["shapes"][0]["points"] = _puntos_a_lista(pts_nuevos)
     _escribir_json(paquete, "recorridos/28.json", recorridos)
     problemas = validar(paquete)
-    assert _tiene_problema(problemas, "R7"), "esperaba R7 por caso 42 (points nuevos con cells/stops_m viejos)"
+    assert _tiene_problema(problemas, "R7"), (
+        "esperaba R7 por caso 42 (points nuevos con cells/stops_m viejos)"
+    )
 
 
 # --- Mutaciones de conteos de shapes y cells del paquete que R7 debe rechazar ---
@@ -295,7 +285,9 @@ def test_shape_agregado_sin_tocar_manifest_del_modelo_se_rechaza_con_R7(paquete:
     _escribir_json(paquete, "recorridos/28.json", recorridos)
     problemas = validar(paquete)
     # No tocamos el manifest del modelo, así que n_shapes y n_cells no van a cerrar
-    assert _tiene_problema(problemas, "R7"), "esperaba R7 por shape agregado sin actualizar manifest"
+    assert _tiene_problema(problemas, "R7"), (
+        "esperaba R7 por shape agregado sin actualizar manifest"
+    )
 
 
 # --- Mensajes que nombran línea y shape ---
@@ -310,4 +302,6 @@ def test_mensaje_de_R7_nombra_linea_y_shape_cuando_corresponda(paquete: Path):
     problemas = validar(paquete)
     # Buscamos un mensaje que nombre la línea y el shape
     assert _tiene_problema(problemas, "R7", "línea 28"), "esperaba que el mensaje nombre 'línea 28'"
-    assert _tiene_problema(problemas, "R7", "ida-28"), "esperaba que el mensaje nombre 'shape ida-28'"
+    assert _tiene_problema(problemas, "R7", "ida-28"), (
+        "esperaba que el mensaje nombre 'shape ida-28'"
+    )
