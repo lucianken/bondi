@@ -100,7 +100,6 @@ def _validar_manifest(carpeta: Path) -> tuple[list[str], dict[str, Any] | None]:
         if not isinstance(contratos, dict):
             problemas.append(f"R1: `contratos` debe ser objeto, es {type(contratos).__name__}")
 
-    # Validar campo `modelo`: objeto con version, contrato y lineas
     if "modelo" not in manifest:
         problemas.append("R1: falta campo obligatorio `modelo`")
     else:
@@ -146,7 +145,7 @@ def _validar_manifest(carpeta: Path) -> tuple[list[str], dict[str, Any] | None]:
         if not isinstance(archivos, dict):
             problemas.append(f"R1: `archivos` debe ser objeto, es {type(archivos).__name__}")
 
-    return problemas, manifest if not problemas else None
+    return problemas, manifest
 
 
 def _validar_contratos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
@@ -1122,7 +1121,7 @@ def validar(carpeta: Path | str) -> list[str]:
     problemas, manifest = _validar_manifest(carpeta)
 
     # Si R1 falló, no podemos seguir
-    if problemas:
+    if manifest is None:
         return problemas
 
     # Validar las otras reglas
