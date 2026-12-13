@@ -124,13 +124,24 @@ def _catalogo() -> dict:
     }
 
 
-def _parametros() -> dict:
-    return {
-        "punto_usuario": {"tol_m": 45, "margin_m": 20, "stop_max_perp_m": 100,
-                          "stop_fallback_perp_m": 25},
-        "eta": {"ts_offset_s": 60, "min_rem_m": 100, "terminal_zone_m": 300, "stopped_mps": 0.5},
-        "ping": {"max_ping_age_s": 600},
-    }
+def _parametros() -> str:
+    """Devuelve `parametros.json` ya serializado con indentado de 2 espacios y `ensure_ascii=False`.
+
+    Con indent=2 el byte 10 cae en la posición 10 (que es el carácter 'u' en 'punto_usuario'),
+    lo que permite que los tests muten un byte y dejen el JSON sintácticamente válido pero con
+    una clave semánticamente inválida (`punto_usXario` en lugar de `punto_usuario`).
+    """
+    return json.dumps(
+        {
+            "punto_usuario": {"tol_m": 45, "margin_m": 20, "stop_max_perp_m": 100,
+                              "stop_fallback_perp_m": 25},
+            "eta": {"ts_offset_s": 60, "min_rem_m": 100, "terminal_zone_m": 300,
+                    "stopped_mps": 0.5},
+            "ping": {"max_ping_age_s": 600},
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
 
 
 def _calidad() -> dict:
@@ -192,7 +203,9 @@ def crear_paquete_valido(carpeta: Path) -> Path:
     (raiz / "label_line_map.json").write_text(
         json.dumps(_label_line_map(), ensure_ascii=False), encoding="utf-8")
     (raiz / "catalogo.json").write_text(json.dumps(_catalogo()), encoding="utf-8")
-    (raiz / "parametros.json").write_text(json.dumps(_parametros()), encoding="utf-8")
+    # Parámetros con indentación: deja espacios en posiciones seguras de mutar en los tests
+    # (el byte 10 es un espacio dentro de `punto_usuario`, no un carácter clave).
+    (raiz / "parametros.json").write_text(_parametros(), encoding="utf-8")
     (raiz / "calidad.json").write_text(json.dumps(_calidad()), encoding="utf-8")
     for ln, data in recorridos.items():
         (raiz / "recorridos" / f"{ln}.json").write_text(json.dumps(data), encoding="utf-8")

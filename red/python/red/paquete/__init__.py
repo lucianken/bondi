@@ -144,6 +144,379 @@ def _validar_manifest(carpeta: Path) -> tuple[list[str], dict[str, Any] | None]:
     return problemas, manifest if not problemas else None
 
 
+def _validar_contratos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
+    """Valida R2 (versiones de contrato)."""
+    problemas: list[str] = []
+    
+    if "contratos" not in manifest:
+        return problemas
+    
+    contratos = manifest["contratos"]
+    if not isinstance(contratos, dict):
+        return problemas
+    
+    # Validar contratos.paquete, contratos.lote, contratos.recorrido: todos 1
+    for campo in ["paquete", "lote", "recorrido"]:
+        if campo in contratos:
+            valor = contratos[campo]
+            if valor != 1:
+                problemas.append(f"R2: contratos.{campo} debe ser 1, es {valor!r}")
+    
+    # Validar contratos.modelo: string "M.m" con M == 2 y m >= 3
+    if "modelo" in contratos:
+        valor = contratos["modelo"]
+        if not isinstance(valor, str):
+            problemas.append(f"R2: contratos.modelo debe ser string 'M.m', es {type(valor).__name__}")
+        else:
+            match = re.match(r"^(\d+)\.(\d+)$", valor)
+            if not match:
+                problemas.append(f"R2: contratos.modelo debe ser 'M.m', es {valor!r}")
+            else:
+                M = int(match.group(1))
+                m = int(match.group(2))
+                if M != 2:
+                    problemas.append(f"R2: contratos.modelo debe tener M=2, es {valor!r}")
+                elif m < 3:
+                    problemas.append(f"R2: contratos.modelo debe tener m>=3, es {valor!r}")
+    
+    # Validar modelo.contrato: string "M.m" con M == 2 y m >= 3
+    if "modelo" in manifest and isinstance(manifest["modelo"], dict):
+        modelo = manifest["modelo"]
+        if "contrato" in modelo:
+            valor = modelo["contrato"]
+            if not isinstance(valor, str):
+                problemas.append(f"R2: modelo.contrato debe ser string 'M.m', es {type(valor).__name__}")
+            else:
+                match = re.match(r"^(\d+)\.(\d+)$", valor)
+                if not match:
+                    problemas.append(f"R2: modelo.contrato debe ser 'M.m', es {valor!r}")
+                else:
+                    M = int(match.group(1))
+                    m = int(match.group(2))
+                    if M != 2:
+                        problemas.append(f"R2: modelo.contrato debe tener M=2, es {valor!r}")
+                    elif m < 3:
+                        problemas.append(f"R2: modelo.contrato debe tener m>=3, es {valor!r}")
+    
+    return problemas
+
+
+def _validar_archivos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
+    """Valida R3 (archivos declarados y obligatorios)."""
+    import hashlib
+    
+    problemas: list[str] = []
+    
+    if "archivos" not in manifest:
+        return problemas
+    
+    archivos = manifest["archivos"]
+    if not isinstance(archivos, dict):
+        return problemas
+    
+    # Validar que cada archivo declarado exista y tenga el sha256 y bytes correctos
+    for ruta_relativa, info in archivos.items():
+        if not isinstance(info, dict):
+            continue
+        
+        ruta_completa = carpeta / ruta_relativa
+        
+        # Verificar que existe
+        if not ruta_completa.exists():
+            problemas.append(f"R3: falta archivo declarado {ruta_relativa}")
+            continue
+        
+        # Verificar sha256
+        if "sha256" in info:
+            try:
+                contenido = ruta_completa.read_bytes()
+                sha256_real = hashlib.sha256(contenido).hexdigest()
+                if sha256_real != info["sha256"]:
+                    problemas.append(f"R3: {ruta_relativa} sha256 no coincide")
+            except Exception as e:
+                problemas.append(f"R3: no se pudo leer {ruta_relativa}: {e}")
+        
+        # Verificar bytes
+        if "bytes" in info:
+            try:
+                tamaño_real = ruta_completa.stat().st_size
+                if tamaño_real != info["bytes"]:
+                    problemas.append(f"R3: {ruta_relativa} tiene {tamaño_real} bytes, esperaba {info['bytes']}")
+            except Exception as e:
+                problemas.append(f"R3: no se pudo obtener tamaño de {ruta_relativa}: {e}")
+    
+    # Verificar contenido de parametros.json
+    ruta_parametros = carpeta / "parametros.json"
+    if ruta_parametros.exists():
+        try:
+            datos = json.loads(ruta_parametros.read_text(encoding="utf-8"))
+            if not isinstance(datos, dict):
+                problemas.append("R3: parametros.json debe ser un objeto JSON")
+            else:
+                claves_esperadas = {"punto_usuario", "eta", "ping"}
+                claves_actuales = set(datos.keys())
+                if claves_actuales != claves_esperadas:
+                    faltantes = claves_esperadas - claves_actuales
+                    sobrantes = claves_actuales - claves_esperadas
+                    if faltantes:
+                        problemas.append(f"R3: parametros.json faltan claves: {sorted(faltantes)}")
+                    if sobrantes:
+                        problemas.append(f"R3: parametros.json tiene claves desconocidas: {sorted(sobrantes)}")
+        except json.JSONDecodeError as e:
+            problemas.append(f"R3: parametros.json no es JSON valido: {e}")
+        except Exception as e:
+            problemas.append(f"R3: no se pudo validar parametros.json: {e}")
+    
+    # Verificar que no haya archivos sin declarar (salvo manifest.json)
+    for ruta in carpeta.rglob("*"):
+        if ruta.is_file():
+            ruta_relativa = str(ruta.relative_to(carpeta)).replace("\\", "/")
+            if ruta_relativa != "manifest.json" and ruta_relativa not in archivos:
+                problemas.append(f"R3: archivo {ruta_relativa} no declarado en manifest")
+    
+    # Verificar archivos obligatorios
+    obligatorios = [
+        "label_line_map.json",
+        "catalogo.json",
+        "parametros.json",
+        "calidad.json",
+        "modelo/manifest.json",
+        "modelo/path_eta.onnx"
+    ]
+    
+    for obligatorio in obligatorios:
+        if not (carpeta / obligatorio).exists():
+            problemas.append(f"R3: falta archivo obligatorio {obligatorio}")
+    
+    # Verificar recorridos/<N>.json y paradas_compartidas/<N>.json por cada línea del modelo
+    ruta_modelo_manifest = carpeta / "modelo" / "manifest.json"
+    if ruta_modelo_manifest.exists():
+        try:
+            manifest_modelo = json.loads(ruta_modelo_manifest.read_text(encoding="utf-8"))
+            if isinstance(manifest_modelo, dict) and "lines" in manifest_modelo:
+                lineas_modelo = set(manifest_modelo["lines"].keys())
+                
+                # Obtener líneas sin shapes (si existen)
+                lineas_sin_shapes = set()
+                if "reshaped_from" in manifest_modelo and isinstance(manifest_modelo["reshaped_from"], dict):
+                    if "lines_without_shapes" in manifest_modelo["reshaped_from"]:
+                        lineas_sin_shapes = set(manifest_modelo["reshaped_from"]["lines_without_shapes"])
+                
+                # Verificar recorridos y paradas_compartidas para cada línea del modelo
+                # (excepto las que están en lines_without_shapes)
+                for linea in lineas_modelo:
+                    if linea not in lineas_sin_shapes:
+                        ruta_recorridos = carpeta / "recorridos" / f"{linea}.json"
+                        if not ruta_recorridos.exists():
+                            problemas.append(f"R3: falta archivo obligatorio recorridos/{linea}.json")
+                        
+                        ruta_paradas = carpeta / "paradas_compartidas" / f"{linea}.json"
+                        if not ruta_paradas.exists():
+                            problemas.append(f"R3: falta archivo obligatorio paradas_compartidas/{linea}.json")
+        except Exception:
+            # Si no podemos parsear el manifest del modelo, no verificamos esto
+            pass
+    
+    return problemas
+
+
+def _validar_lineas(manifest: dict[str, Any], carpeta: Path) -> list[str]:
+    """Valida R4 (líneas 1-199)."""
+    problemas: list[str] = []
+    
+    # Validar nombres de archivos en recorridos/ y paradas_compartidas/
+    for subcarpeta in ["recorridos", "paradas_compartidas"]:
+        ruta = carpeta / subcarpeta
+        if ruta.exists():
+            for archivo in ruta.glob("*.json"):
+                linea = archivo.stem
+                if not re.match(r"^([1-9][0-9]?|[1-9][0-9]{2})$", linea):
+                    problemas.append(f"R4: línea inválida {linea!r} en {subcarpeta}/{archivo.name}")
+                elif int(linea) < 1 or int(linea) > 199:
+                    problemas.append(f"R4: línea {linea} fuera de rango 1-199 en {subcarpeta}/{archivo.name}")
+    
+    # Validar claves de catalogo.json
+    ruta_catalogo = carpeta / "catalogo.json"
+    if ruta_catalogo.exists():
+        try:
+            catalogo = json.loads(ruta_catalogo.read_text(encoding="utf-8"))
+            if isinstance(catalogo, dict) and "lineas" in catalogo:
+                for linea in catalogo["lineas"]:
+                    if not re.match(r"^([1-9][0-9]?|[1-9][0-9]{2})$", linea):
+                        problemas.append(f"R4: línea inválida {linea!r} en catalogo.json")
+                    elif int(linea) < 1 or int(linea) > 199:
+                        problemas.append(f"R4: línea {linea} fuera de rango 1-199 en catalogo.json")
+        except Exception:
+            pass
+    
+    # Validar claves de calidad.json
+    ruta_calidad = carpeta / "calidad.json"
+    if ruta_calidad.exists():
+        try:
+            calidad = json.loads(ruta_calidad.read_text(encoding="utf-8"))
+            if isinstance(calidad, dict) and "lineas" in calidad:
+                for linea in calidad["lineas"]:
+                    if not re.match(r"^([1-9][0-9]?|[1-9][0-9]{2})$", linea):
+                        problemas.append(f"R4: línea inválida {linea!r} en calidad.json")
+                    elif int(linea) < 1 or int(linea) > 199:
+                        problemas.append(f"R4: línea {linea} fuera de rango 1-199 en calidad.json")
+        except Exception:
+            pass
+    
+    # Validar claves de modelo/manifest.json
+    ruta_modelo = carpeta / "modelo" / "manifest.json"
+    if ruta_modelo.exists():
+        try:
+            manifest_modelo = json.loads(ruta_modelo.read_text(encoding="utf-8"))
+            if isinstance(manifest_modelo, dict) and "lines" in manifest_modelo:
+                for linea in manifest_modelo["lines"]:
+                    if not re.match(r"^([1-9][0-9]?|[1-9][0-9]{2})$", linea):
+                        problemas.append(f"R4: línea inválida {linea!r} en modelo/manifest.json")
+                    elif int(linea) < 1 or int(linea) > 199:
+                        problemas.append(f"R4: línea {linea} fuera de rango 1-199 en modelo/manifest.json")
+        except Exception:
+            pass
+    
+    return problemas
+
+
+def _validar_calidad(manifest: dict[str, Any], carpeta: Path) -> list[str]:
+    """Valida R5 (calidad y habilitación)."""
+    problemas: list[str] = []
+    
+    ruta_calidad = carpeta / "calidad.json"
+    if not ruta_calidad.exists():
+        return problemas
+    
+    try:
+        calidad = json.loads(ruta_calidad.read_text(encoding="utf-8"))
+    except Exception:
+        return problemas
+    
+    if not isinstance(calidad, dict) or "lineas" not in calidad:
+        return problemas
+    
+    # Cargar líneas del modelo
+    ruta_modelo = carpeta / "modelo" / "manifest.json"
+    lineas_modelo = set()
+    if ruta_modelo.exists():
+        try:
+            manifest_modelo = json.loads(ruta_modelo.read_text(encoding="utf-8"))
+            if isinstance(manifest_modelo, dict) and "lines" in manifest_modelo:
+                lineas_modelo = set(manifest_modelo["lines"].keys())
+        except Exception:
+            pass
+    
+    for linea, datos in calidad["lineas"].items():
+        if not isinstance(datos, dict):
+            continue
+        
+        # Si está habilitada, debe estar en el modelo y tener recorridos
+        if datos.get("habilitada") is True:
+            if linea not in lineas_modelo:
+                problemas.append(f"R5: línea {linea} habilitada pero no está en el modelo")
+            
+            ruta_recorridos = carpeta / "recorridos" / f"{linea}.json"
+            if not ruta_recorridos.exists():
+                problemas.append(f"R5: línea {linea} habilitada pero no tiene recorridos/{linea}.json")
+        
+        # Si tiene calidad "baja", debe tener nota
+        if "calidad" in datos:
+            if datos["calidad"] != "baja":
+                problemas.append(f"R5: calidad de línea {linea} debe ser 'baja', es {datos['calidad']!r}")
+            if not datos.get("habilitada"):
+                problemas.append(f"R5: calidad de línea {linea} solo puede estar en línea habilitada")
+            if "nota" not in datos or not datos["nota"]:
+                problemas.append(f"R5: línea {linea} con calidad 'baja' debe tener nota")
+    
+    return problemas
+
+
+def _validar_conteos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
+    """Valida R6 (conteos de líneas)."""
+    import json
+    
+    problemas: list[str] = []
+    
+    if "lineas" not in manifest or "modelo" not in manifest:
+        return problemas
+    
+    lineas = manifest["lineas"]
+    modelo = manifest["modelo"]
+    
+    if not isinstance(lineas, dict) or not isinstance(modelo, dict):
+        return problemas
+    
+    # Cargar líneas del modelo
+    ruta_modelo_manifest = carpeta / "modelo" / "manifest.json"
+    lineas_modelo = set()
+    model_version = None
+    contract_version = None
+    
+    if ruta_modelo_manifest.exists():
+        try:
+            manifest_modelo = json.loads(ruta_modelo_manifest.read_text(encoding="utf-8"))
+            if isinstance(manifest_modelo, dict):
+                if "lines" in manifest_modelo:
+                    lineas_modelo = set(manifest_modelo["lines"].keys())
+                if "model_version" in manifest_modelo:
+                    model_version = manifest_modelo["model_version"]
+                if "contract_version" in manifest_modelo:
+                    contract_version = manifest_modelo["contract_version"]
+        except Exception:
+            pass
+    
+    # Validar lineas.total
+    if "total" in lineas and len(lineas_modelo) > 0:
+        if lineas["total"] != len(lineas_modelo):
+            problemas.append(
+                f"R6: lineas.total es {lineas['total']}, pero el modelo tiene {len(lineas_modelo)} líneas"
+            )
+    
+    # Validar lineas.habilitadas
+    if "habilitadas" in lineas:
+        ruta_calidad = carpeta / "calidad.json"
+        habilitadas_real = 0
+        if ruta_calidad.exists():
+            try:
+                calidad = json.loads(ruta_calidad.read_text(encoding="utf-8"))
+                if isinstance(calidad, dict) and "lineas" in calidad:
+                    habilitadas_real = sum(
+                        1 for datos in calidad["lineas"].values()
+                        if isinstance(datos, dict) and datos.get("habilitada") is True
+                    )
+            except Exception:
+                pass
+        
+        if lineas["habilitadas"] != habilitadas_real:
+            problemas.append(
+                f"R6: lineas.habilitadas es {lineas['habilitadas']}, pero calidad.json tiene {habilitadas_real} habilitadas"
+            )
+    
+    # Validar modelo.lineas
+    if "lineas" in modelo and len(lineas_modelo) > 0:
+        if modelo["lineas"] != len(lineas_modelo):
+            problemas.append(
+                f"R6: modelo.lineas es {modelo['lineas']}, pero el modelo tiene {len(lineas_modelo)} líneas"
+            )
+    
+    # Validar modelo.version
+    if "version" in modelo and model_version is not None:
+        if modelo["version"] != model_version:
+            problemas.append(
+                f"R6: modelo.version es {modelo['version']!r}, pero modelo/manifest.json tiene {model_version!r}"
+            )
+    
+    # Validar modelo.contrato
+    if "contrato" in modelo and contract_version is not None:
+        if modelo["contrato"] != contract_version:
+            problemas.append(
+                f"R6: modelo.contrato es {modelo['contrato']!r}, pero modelo/manifest.json tiene {contract_version!r}"
+            )
+    
+    return problemas
+
+
 def validar(carpeta: Path | str) -> list[str]:
     """Valida un paquete de datos y devuelve la lista de problemas encontrados.
     
@@ -153,9 +526,6 @@ def validar(carpeta: Path | str) -> list[str]:
     Returns:
         Lista de problemas encontrados. Vacía si el paquete es válido.
         Cada problema empieza con el código de la regla (R1, R2, ...).
-    
-    Por ahora solo valida R1 (manifest.json). Las reglas R2-R11 se agregan en
-    subtareas siguientes.
     """
     carpeta = Path(carpeta)
     
@@ -165,9 +535,15 @@ def validar(carpeta: Path | str) -> list[str]:
     
     problemas, manifest = _validar_manifest(carpeta)
     
-    # Por ahora solo R1. Las reglas siguientes se agregan acá:
-    # problemas.extend(_validar_contratos(manifest))
-    # problemas.extend(_validar_archivos(manifest))
-    # ... etc
+    # Si R1 falló, no podemos seguir
+    if problemas:
+        return problemas
+    
+    # Validar las otras reglas
+    problemas.extend(_validar_contratos(manifest, carpeta))
+    problemas.extend(_validar_archivos(manifest, carpeta))
+    problemas.extend(_validar_lineas(manifest, carpeta))
+    problemas.extend(_validar_calidad(manifest, carpeta))
+    problemas.extend(_validar_conteos(manifest, carpeta))
     
     return problemas
