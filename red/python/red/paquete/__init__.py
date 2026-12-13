@@ -4,8 +4,8 @@ El validador (`validar(carpeta)`) corre las reglas del contrato `docs/contratos/
 la carpeta de un paquete y devuelve la lista de problemas encontrados (vacía si el paquete es válido).
 Cada problema empieza con el código de la regla (R1, R2, ...).
 
-Por ahora solo R1: validación del `manifest.json`. Las reglas R2-R11 se agregan en subtareas
-siguientes como funciones propias que appendean a la misma lista.
+Cada regla vive en su propia función (`_validar_manifest`, `_validar_contratos`, ..., `_validar_recorridos`)
+y appendea problemas al mismo listado.
 """
 
 from __future__ import annotations
@@ -14,6 +14,9 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+
+from red.geometria import ShapeGeo, celdas_de_recorrido
+from red.stops import project_stops
 
 
 def _validar_manifest(carpeta: Path) -> tuple[list[str], dict[str, Any] | None]:
@@ -517,6 +520,211 @@ def _validar_conteos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
     return problemas
 
 
+def _validar_recorridos(manifest: dict[str, Any], carpeta: Path) -> list[str]:
+    """Valida R7 (recorridos = modelo): cada `recorridos/<N>.json` contra el modelo."""
+    problemas: list[str] = []
+    ruta_modelo_manifest = carpeta / "modelo" / "manifest.json"
+    if not ruta_modelo_manifest.exists():
+        return problemas
+    try:
+        manifest_modelo = json.loads(ruta_modelo_manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return problemas
+    if not isinstance(manifest_modelo, dict) or "lines" not in manifest_modelo:
+        return problemas
+
+    lineas_modelo = manifest_modelo["lines"]
+    n_shapes_modelo = manifest_modelo.get("n_shapes")
+    n_cells_modelo = manifest_modelo.get("n_cells")
+    stops_feature = manifest_modelo.get("stops_feature", False)
+    lineas_sin_shapes = set()
+    reshaped = manifest_modelo.get("reshaped_from")
+    if isinstance(reshaped, dict):
+        lineas_sin_shapes = set(reshaped.get("lines_without_shapes", []))
+
+    total_shapes = 0
+    total_cells = 0
+    ids_vistos: dict[str, str] = {}
+
+    for linea in lineas_modelo:
+        if linea in lineas_sin_shapes:
+            continue
+        ruta = carpeta / "recorridos" / f"{linea}.json"
+        if not ruta.exists():
+            continue
+        try:
+            recorridos = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            problemas.append(f"R7: no se pudo leer recorridos/{linea}.json: {e}")
+            continue
+        if not isinstance(recorridos, dict):
+            problemas.append(f"R7: recorridos/{linea}.json debe ser un objeto JSON")
+            continue
+        if recorridos.get("line") != linea:
+            problems_value = recorridos.get("line")
+            problemas.append(
+                f"R7: línea {linea} - `line` es {problems_value!r}, esperaba {linea!r}"
+            )
+        shapes = recorridos.get("shapes")
+        if not isinstance(shapes, list):
+            problemas.append(
+                f"R7: línea {linea} - falta el campo obligatorio `shapes` o no es una lista"
+            )
+            continue
+        for shape in shapes:
+            if not isinstance(shape, dict):
+                problemas.append(f"R7: línea {linea} - cada shape debe ser un objeto JSON")
+                continue
+            total_shapes += 1
+            problemas_shape, n_cells_shape = _validar_shape(linea, shape, stops_feature, ids_vistos)
+            total_cells += n_cells_shape
+            problemas.extend(problemas_shape)
+
+    problemas.extend(
+        _validar_conteos_globales(total_shapes, total_cells, n_shapes_modelo, n_cells_modelo)
+    )
+    return problemas
+
+
+def _validar_shape(
+    linea: str,
+    shape: dict[str, Any],
+    stops_feature: bool,
+    ids_vistos: dict[str, str],
+) -> tuple[list[str], int]:
+    """Valida un shape de `recorridos/<N>.json`.
+
+    Devuelve `(problemas, n_cells_valido)`: `n_cells_valido` es el `n_cells` del shape si
+    `n_cells == len(cells) / 2` y `cells` es una lista; si no, 0 (no se suma al total del paquete).
+    """
+    problemas: list[str] = []
+    for campo in ("id", "name", "short_name", "length_m", "points", "n_cells", "cells", "stops"):
+        if campo not in shape:
+            problemas.append(f"R7: línea {linea} - falta el campo obligatorio `{campo}` en shape")
+    shape_id = shape.get("id")
+    nombre = f"shape {shape_id!r}" if isinstance(shape_id, str) else "shape sin id"
+
+    points = shape.get("points")
+    if not isinstance(points, list):
+        problemas.append(f"R7: línea {linea} - {nombre} - `points` debe ser una lista")
+        return problemas, 0
+    if len(points) % 2 != 0:
+        problemas.append(
+            f"R7: línea {linea} - {nombre} - `points` debe tener largo par, tiene {len(points)}"
+        )
+        return problemas, 0
+    if len(points) < 4:
+        problemas.append(
+            f"R7: línea {linea} - {nombre} - `points` debe tener al menos 2 puntos, "
+            f"tiene {len(points) // 2}"
+        )
+        return problemas, 0
+    pts = [(points[i], points[i + 1]) for i in range(0, len(points), 2)]
+
+    # `cells` contra `celdas_de_recorrido(pts)` (tolerancia 2e-5)
+    cells = shape.get("cells")
+    if isinstance(cells, list):
+        esperadas = celdas_de_recorrido(pts)
+        if len(cells) != len(esperadas):
+            problemas.append(
+                f"R7: línea {linea} - {nombre} - `cells` tiene largo {len(cells)}, "
+                f"esperaba {len(esperadas)}"
+            )
+        else:
+            for i, (c, e) in enumerate(zip(cells, esperadas)):
+                if not isinstance(c, (int, float)):
+                    problemas.append(
+                        f"R7: línea {linea} - {nombre} - `cells[{i}]` debe ser un número"
+                    )
+                elif abs(c - e) > 2e-5:
+                    problemas.append(
+                        f"R7: línea {linea} - {nombre} - `cells[{i}]` es {c}, "
+                        f"esperaba {e} (tolerancia 2e-5)"
+                    )
+
+    # `n_cells` = len(cells) / 2
+    n_cells = shape.get("n_cells")
+    n_cells_valido = 0
+    if isinstance(cells, list) and isinstance(n_cells, int):
+        if n_cells != len(cells) // 2:
+            problemas.append(
+                f"R7: línea {linea} - {nombre} - `n_cells` es {n_cells}, esperaba {len(cells) // 2}"
+            )
+        else:
+            n_cells_valido = n_cells
+
+    # `length_m` contra `ShapeGeo(pts).length_m` (tolerancia 2 m)
+    length_m = shape.get("length_m")
+    if isinstance(length_m, (int, float)):
+        esperado_length = ShapeGeo(pts).length_m
+        if abs(length_m - esperado_length) > 2.0:
+            problemas.append(
+                f"R7: línea {linea} - {nombre} - `length_m` es {length_m}, "
+                f"esperaba ~{esperado_length:.1f} (tolerancia 2 m)"
+            )
+
+    # `stops_m` contra `project_stops(pts, paradas)` si el modelo tiene `stops_feature`
+    if stops_feature:
+        paradas = [
+            {"lat": s["lat"], "lng": s["lon"]}
+            for s in shape.get("stops", [])
+            if isinstance(s, dict) and "lat" in s and "lon" in s
+        ]
+        if paradas:
+            esperadas_m = project_stops(pts, paradas)
+            stops_m = shape.get("stops_m")
+            if not isinstance(stops_m, list):
+                problemas.append(
+                    f"R7: línea {linea} - {nombre} - falta `stops_m` o no es una lista "
+                    f"(requerido cuando stops_feature=true)"
+                )
+            elif len(stops_m) != len(esperadas_m):
+                problemas.append(
+                    f"R7: línea {linea} - {nombre} - `stops_m` tiene largo {len(stops_m)}, "
+                    f"esperaba {len(esperadas_m)}"
+                )
+            else:
+                for i, (sm, em) in enumerate(zip(stops_m, esperadas_m)):
+                    if not isinstance(sm, (int, float)):
+                        problemas.append(
+                            f"R7: línea {linea} - {nombre} - `stops_m[{i}]` debe ser un número"
+                        )
+                    elif abs(sm - em) > 2.0:
+                        problemas.append(
+                            f"R7: línea {linea} - {nombre} - `stops_m[{i}]` es {sm}, esperaba {em} "
+                            f"(tolerancia 2 m)"
+                        )
+
+    # Ids únicos en todo el paquete
+    if isinstance(shape_id, str):
+        if shape_id in ids_vistos:
+            problemas.append(f"R7: shape id {shape_id!r} repetido (ya visto en otra línea)")
+        else:
+            ids_vistos[shape_id] = linea
+    return problemas, n_cells_valido
+
+
+def _validar_conteos_globales(
+    total_shapes: int,
+    total_cells: int,
+    n_shapes_modelo: Any,
+    n_cells_modelo: Any,
+) -> list[str]:
+    """Valida que la suma de shapes y de n_cells del paquete cierre con el modelo."""
+    problemas: list[str] = []
+    if isinstance(n_shapes_modelo, int) and total_shapes != n_shapes_modelo:
+        problemas.append(
+            f"R7: suma de shapes del paquete es {total_shapes}, "
+            f"pero modelo/manifest.json tiene n_shapes={n_shapes_modelo}"
+        )
+    if isinstance(n_cells_modelo, int) and total_cells != n_cells_modelo:
+        problemas.append(
+            f"R7: suma de n_cells del paquete es {total_cells}, "
+            f"pero modelo/manifest.json tiene n_cells={n_cells_modelo}"
+        )
+    return problemas
+
+
 def validar(carpeta: Path | str) -> list[str]:
     """Valida un paquete de datos y devuelve la lista de problemas encontrados.
     
@@ -545,5 +753,6 @@ def validar(carpeta: Path | str) -> list[str]:
     problemas.extend(_validar_lineas(manifest, carpeta))
     problemas.extend(_validar_calidad(manifest, carpeta))
     problemas.extend(_validar_conteos(manifest, carpeta))
+    problemas.extend(_validar_recorridos(manifest, carpeta))
     
     return problemas

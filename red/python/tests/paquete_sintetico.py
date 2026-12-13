@@ -50,6 +50,9 @@ def _shape(sid: str, name: str, short_name: str, pts: list[tuple[float, float]],
            paradas_en_m: list[float]) -> dict:
     """Shape del paquete: `points`, `cells` y `stops_m` derivados, `stops` sobre el recorrido."""
     length_m = ShapeGeo(pts).length_m
+    # points se guarda a 6 decimales; cells y stops_m se derivan de esos puntos redondeados,
+    # como hace el export real (el validador los recalcula desde los points del paquete).
+    pts = [(round(la, 6), round(lo, 6)) for la, lo in pts]
     cells = celdas_de_recorrido(pts)
     # Paradas colocadas a lo largo del recorrido, proyectadas con la misma fórmula del contrato.
     stops_pts = [pts[min(int(round(d / (length_m / (len(pts) - 1)))), len(pts) - 1)]
@@ -64,7 +67,7 @@ def _shape(sid: str, name: str, short_name: str, pts: list[tuple[float, float]],
         "name": name,
         "short_name": short_name,
         "length_m": round(length_m, 2),
-        "points": [round(v, 6) for par in pts for v in par],
+        "points": [v for par in pts for v in par],
         "n_cells": len(cells) // 2,
         "cells": cells,
         "stops_m": stops_m,
