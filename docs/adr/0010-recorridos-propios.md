@@ -57,6 +57,22 @@
 - Riesgo: la geometría oficial puede no coincidir con la calle (en el 34A: mediana 2,8–2,9 m y p95 7,7 m contra el tramo común de 34B; máximo 51,5 m solo en el punto de inicio en Liniers, que la relación OSM no recorre); una parada de la madre que el propio sí hace y el documento oficial no muestra queda afuera (en el 34A, «Hipódromo» de la vuelta, a verificar con verdad de campo).
 - Mantenimiento manual: ninguno periódico. Revisar el reporte cuando el armado da conflicto o candidato a `en_osm`, que pasa solo cuando cambia OSM.
 
+## Árbol de justificación (decisión del usuario, 2026-12-15)
+
+Reemplaza, para los propios nuevos, lo dicho arriba sobre la geometría oficial (el 34A, con geometría epok, es anterior). Lo que importa es mapear los recorridos que se hacen en la calle: los epok pueden estar viejos y los recorridos oficiales incompletos. Cada archivo propio recorre estos puntos, en orden, en `evidencia` y en `historial`:
+
+1. **El ramal existe oficialmente** (página GCBA, CNRT, epok, cuadro tarifario). Que un ramal oficial no tenga recorrido no alcanza para cargarlo.
+2. **Se hace en la calle** (lo más importante): trazas GPS de los viajes que lo recorren, repetidas en días y coches distintos, y con volumen (porcentaje de los viajes de la línea). Si los coches que CuandoSubo etiqueta con ese ramal no hacen ese trazado, no se carga.
+3. **Si es fraccionado:** geometría y paradas = tramo de la relación OSM madre (`relacion_osm_madre`), como 39D/E/F, 132C y 12B.
+4. **Si no es fraccionado** (faltante, o `correccion` de una relación OSM que no calza con la calle): geometría de CuandoSubo (`stops-for-route`), si existe y coincide con las trazas; el epok, solo como última opción. Un reemplazo se justifica por la coincidencia con la calle, no por la fuente.
+5. **Si no es fraccionado y CuandoSubo tiene paradas:** todas las paradas de CuandoSubo, en `paradas.propias` con id de parada y ruta de CuandoSubo como fuente.
+
+Nombre: código oficial número+letra (`officialRef`); si no hay, el de OSM.
+
+Evidencia extra que se anota cuando existe: coherencia etiqueta–traza (viajes que CuandoSubo marca con el ramal y quedan más cerca de otro trazado), paradas a ≤ 30 m de la geometría y en orden, fecha desde la que aparece en los datos (`vigente_desde`), y como pista no concluyente el cambio de estructura de CuandoSubo de julio 2026 en líneas nacionales. Expresos y semirrápidos con el mismo trazado que otro ramal quedan afuera.
+
+Primeros casos: 177A (`correccion` de 19567968/19785776) y 177B (`faltante`), geometría y paradas de CuandoSubo 727_520–523: los viajes 177B calzan 95,4 % de sus pings con CuandoSubo contra 79,7 % con OSM (97,7 / 43,5 % en el tramo donde A y B difieren; `prediccion colectivos/experiments/ramales_cs_traza/177/`). Una `correccion` guarda la relación reemplazada en `data/recorridos_propios/base_reemplazada.json`, que el armado vuelve a sumar a la base para poder rearmar sobre su propia salida; si un refresco de OSM trae de nuevo esa relación, gana la de OSM (proyectoconsola f6deea7).
+
 ## Tareas que dependen de ella
 
 F1.3 (la capa propia y el armado se mudan a `red/datos/` y `red/`; base OSM como volcados fechados), F1.6 / F1.8 (el paquete se arma con `line_shapes` armado y nunca sin reexport del modelo), fila «Fraccionados y recorridos propios de todas las líneas». En `prediccion colectivos`: ARQUITECTURA §3 («Recorridos por fecha») y §11 (ítems 0b y 15).
