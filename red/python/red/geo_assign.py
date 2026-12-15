@@ -226,3 +226,107 @@ def direction_from_history(pings, shape, tol_m: float = TOL_M) -> "tuple[bool, s
     if net < MIN_NET_FORWARD_M:
         return False, REASON_NO_DIRECTION
     return True, None
+
+
+# ── Ex post: recorrido del viaje (solo pipeline; NO es causal) ───────────────
+# Qué recorrido tomó el viaje completo. Solo etiqueta y condición de las filas; nunca decide qué pings son válidos.
+# Elige entre los recorridos compatibles por AJUSTE (error perpendicular) y, entre los que ajustan igual, por EXTENSIÓN:
+# un recorrido que es un tramo de otro (fraccionado, corto) ajusta igual que su madre, y solo los extremos del viaje
+# dicen cuál fue.
+EQUIV_MEDIAN_BIN_M = 10.0    # ancho del bin del error mediano con que se ordena el ajuste (igual que el criterio anterior)
+EQUIV_MEDIAN_M = 10.0        # dos recorridos ajustan igual si su error mediano difiere en <= esto
+EQUIV_MEAN_M = 10.0          # ... y su error medio acotado a TOL_M difiere en <= esto
+EXT_TIE_M = 100.0            # entre los que ajustan igual, dos recorridos empatan en extensión si difieren en <= esto
+TERMINAL_M = 2500.0          # un extremo del viaje informa solo si algún recorrido equivalente empieza (o termina) a <= esto de él (viajes cortados antes de la cabecera)
+
+
+def _cum_path_m(lats, lons) -> "np.ndarray":
+    """Distancia acumulada (m) a lo largo de la secuencia de pings del viaje (aprox. plana)."""
+    lats = np.asarray(lats, dtype=np.float64)
+    lons = np.asarray(lons, dtype=np.float64)
+    dy = np.diff(lats) * M_PER_DEG_LAT
+    dx = np.diff(lons) * M_PER_DEG_LAT * np.cos(np.radians((lats[:-1] + lats[1:]) / 2.0))
+    return np.concatenate([[0.0], np.cumsum(np.hypot(dx, dy))])
+
+
+def extent_mismatch_m(dist, valid, shape_length_m: float, trip_cum_m) -> "tuple[float, float]":
+    """
+    Distancia entre los extremos del viaje y los del recorrido, medida a lo largo del camino: (inicio_m, fin_m).
+    `dist`: distancia a lo largo del recorrido de cada ping del viaje (orden cronológico); `valid`: pings compatibles con
+    el recorrido; `trip_cum_m`: distancia acumulada del viaje (`_cum_path_m`). En cada extremo suma
+      lo que anda el coche fuera del recorrido antes del primer ping compatible (o después del último), más
+      lo que queda del recorrido antes de ese ping (`dist[primero]`) (o después: `largo - dist[último]`).
+    Cero: el viaje empieza (termina) donde empieza (termina) el recorrido. Sin pings compatibles: (inf, inf).
+    """
+    idx = np.flatnonzero(np.asarray(valid))
+    if len(idx) == 0:
+        return float("inf"), float("inf")
+    i0, i1 = int(idx[0]), int(idx[-1])
+    d = np.asarray(dist, dtype=np.float64)
+    ini = float(trip_cum_m[i0]) + max(float(d[i0]), 0.0)
+    fin = float(trip_cum_m[-1] - trip_cum_m[i1]) + max(float(shape_length_m) - float(d[i1]), 0.0)
+    return ini, fin
+
+
+def best_trip_shape(lats, lons, shape_indices: dict, tol_m: float = TOL_M, margin_m: float = MARGIN_M,
+                    min_compat_frac: float = MIN_COMPAT_FRAC, use_extent: bool = True) -> "tuple[str | None, dict]":
+    """
+    Recorrido ex post del viaje completo. `shape_indices`: {shape_id: ShapeIndex} de la línea (con `project_many` y
+    `total_length_m`). Devuelve (shape_id, info); (None, {}) si no hay recorridos o pings.
+    1. Elegibles: los de >= `min_compat_frac` de pings compatibles (`compat_masks`); si ninguno, el de más pings
+       compatibles.
+    2. Entre los elegibles recorridos hacia adelante (`forward_fraction` >= MIN_FORWARD_FRAC; si ninguno, todos) se
+       calcula el ajuste: error perpendicular mediano y error medio acotado a `tol_m`.
+    3. Ajustan igual (equivalentes) al mejor los que tienen error mediano a <= `EQUIV_MEDIAN_M` y error medio a
+       <= `EQUIV_MEAN_M` del mejor (un recorrido más grueso, p. ej. un fraccionado de pocos puntos, queda unos metros peor).
+    4. Entre los equivalentes, extensión (`extent_mismatch_m`), extremo por extremo (inicio y fin del viaje): si algún
+       equivalente empieza (o termina) a <= `TERMINAL_M` del extremo del viaje, el extremo informa y fallan los que
+       están a > `EXT_TIE_M` del mejor en ese extremo (un recorrido que sigue de largo, o que se queda corto). Si ningún
+       recorrido tiene su origen (o fin) cerca, el viaje arrancó (o terminó) a mitad de camino (cortado por un hueco):
+       ese extremo no informa y se deja al ajuste. Ganan los que fallan en menos extremos; los empatados los decide el
+       ajuste (mediana en bins, luego error medio). Con `use_extent=False` decide solo el ajuste (criterio anterior sin
+       el prefiltro de 16 puntos).
+    info: median_perp, inicio_m, fin_m, n_equiv, dist, perp, valid del recorrido elegido.
+    """
+    lats = np.asarray(lats, dtype=np.float64)
+    lons = np.asarray(lons, dtype=np.float64)
+    if len(lats) == 0 or not shape_indices:
+        return None, {}
+    proj = {sid: ix.project_many(lats, lons) for sid, ix in shape_indices.items()}
+    masks = compat_masks({sid: p for sid, (_, p) in proj.items()}, tol_m, margin_m)
+    frac = {sid: float(m.mean()) for sid, m in masks.items()}
+    eligible = [sid for sid, f in frac.items() if f >= min_compat_frac] or [max(frac, key=frac.get)]
+    rows = []
+    for sid in eligible:
+        d, p = proj[sid]
+        rows.append({"sid": sid, "med": float(np.median(p)), "fwd": forward_fraction(d, p, tol_m),
+                     "mean": float(np.minimum(p, tol_m).mean())})
+    ok = [r for r in rows if r["fwd"] >= MIN_FORWARD_FRAC]
+    pool = ok or rows
+
+    def fit_key(r):
+        return (round(r["med"] / EQUIV_MEDIAN_BIN_M), r["mean"])
+
+    best = min(pool, key=fit_key)
+    n_equiv = 1
+    if use_extent and len(pool) > 1:
+        equiv = [r for r in pool if r["med"] <= best["med"] + EQUIV_MEDIAN_M and r["mean"] <= best["mean"] + EQUIV_MEAN_M]
+        n_equiv = len(equiv)
+        if n_equiv > 1:
+            cum = _cum_path_m(lats, lons)
+            for r in equiv:
+                r["ini"], r["fin"] = extent_mismatch_m(
+                    proj[r["sid"]][0], masks[r["sid"]], shape_indices[r["sid"]].total_length_m, cum)
+            fallas = {r["sid"]: 0 for r in equiv}
+            for lado in ("ini", "fin"):
+                lo = min(r[lado] for r in equiv)
+                if lo <= TERMINAL_M:
+                    for r in equiv:
+                        fallas[r["sid"]] += r[lado] > lo + EXT_TIE_M
+            menos = min(fallas.values())
+            best = min((r for r in equiv if fallas[r["sid"]] == menos), key=fit_key)
+    sid = best["sid"]
+    dist, perp = proj[sid]
+    return sid, {"median_perp": best["med"], "inicio_m": best.get("ini"),
+                 "fin_m": best.get("fin"), "n_equiv": n_equiv,
+                 "dist": dist, "perp": perp, "valid": masks[sid]}
