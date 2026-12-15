@@ -71,7 +71,9 @@ Nombre: código oficial número+letra (`officialRef`); si no hay, el de OSM.
 
 Evidencia extra que se anota cuando existe: coherencia etiqueta–traza (viajes que CuandoSubo marca con el ramal y quedan más cerca de otro trazado), paradas a ≤ 30 m de la geometría y en orden, fecha desde la que aparece en los datos (`vigente_desde`), y como pista no concluyente el cambio de estructura de CuandoSubo de julio 2026 en líneas nacionales. Expresos y semirrápidos con el mismo trazado que otro ramal quedan afuera.
 
-Primeros casos: 177A (`correccion` de 19567968/19785776) y 177B (`faltante`), geometría y paradas de CuandoSubo 727_520–523: los viajes 177B calzan 95,4 % de sus pings con CuandoSubo contra 79,7 % con OSM (97,7 / 43,5 % en el tramo donde A y B difieren; `prediccion colectivos/experiments/ramales_cs_traza/177/`). Una `correccion` guarda la relación reemplazada en `data/recorridos_propios/base_reemplazada.json`, que el armado vuelve a sumar a la base para poder rearmar sobre su propia salida; si un refresco de OSM trae de nuevo esa relación, gana la de OSM (proyectoconsola f6deea7).
+Primeros casos: 177A (`correccion` de 19567968/19785776) y 177B (`faltante`), geometría y paradas de CuandoSubo 727_520–523: los viajes 177B calzan 95,4 % de sus pings con CuandoSubo contra 79,7 % con OSM (97,7 / 43,5 % en el tramo donde A y B difieren; `prediccion colectivos/experiments/ramales_cs_traza/177/`). Una `correccion` guarda la relación reemplazada en `data/recorridos_propios/base_reemplazada.json`, que el armado vuelve a sumar a la base para poder rearmar sobre su propia salida (proyectoconsola f6deea7).
+
+**La capa propia manda sobre la base** (decisión del usuario, 2026-12-15): un refresco de OSM no reemplaza una `correccion` ni ningún propio. Si OSM trae de nuevo o cambia la relación corregida, el armado sigue usando el propio y lo informa como aviso para revisión; pasar a la versión de OSM (cerrar la vigencia del propio, `estado: en_osm`) solo se hace con justificación de que OSM corrigió el trazado (coincidencia con la calle), y la decide una persona. Si no se justifica, se rechaza el cambio de OSM.
 
 ## Tareas que dependen de ella
 
