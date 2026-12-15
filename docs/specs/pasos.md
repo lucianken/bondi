@@ -1,6 +1,6 @@
 # Spec: "Pasó" y su registro
 
-Para qué: medir en campo el corrimiento real del sello de la API CABA (`CABA_TS_OFFSET_S`) y, con F5.4, aportar verdad de campo. Parado en la parada, cuando el colectivo está ahí el usuario aprieta "Pasó"; se guarda la hora del teléfono junto con el último ping y el ETA que mostraba la app. Offset real ≈ `t_press_ms/1000 − coche.ts` (el ping cerca de la parada) comparado con lo anunciado (`mostrado.eta_s`, `mostrado.caba_ts_offset_s`).
+Para qué: medir en campo el corrimiento real del sello de la API CABA (`CABA_TS_OFFSET_S`) y, con F5.4, aportar verdad de campo. Parado en la parada, cuando el colectivo está ahí el usuario aprieta "Pasó"; se guarda la hora del teléfono junto con el último ping y el ETA que mostraba la app. Cómo se mide: el reloj del teléfono puede estar corrido (estuvo ~57 s adelantado del 2026-11-14 al 2026-11-23), así que la hora real del apretón es `t_press_ms/1000 − (coche.recibido_ms − coche.serverTime)/1000 + 0,4` (0,4 s = demora de la respuesta). Con todos los pings del coche (grabaciones de la NUC) se interpola la hora de sello `ts_cruce` en que el coche pasa por la parada sobre el shape (`mostrado.shape_id`); offset = `ts_cruce − hora real del apretón` (positivo = el sello de CABA va atrasado), para comparar con `mostrado.caba_ts_offset_s`. El ping que vio la app suele estar 100–500 m antes de la parada: no sirve solo.
 
 ## Qué va a cada lado
 

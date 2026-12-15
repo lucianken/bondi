@@ -76,7 +76,7 @@ La app no guarda pings anteriores: ni en memoria (no hay `Prediccion.record` ni 
 ## ETA anunciado
 
 - `ts_age_s` (entrada del modelo) = `min(snapshotTs − ts, 600)`, con `snapshotTs` el máximo `ts` de la misma descarga de la API CABA (viene por coche en el lote; si falta, el máximo `ts` de los coches de la respuesta), igual que en entrenamiento. No es la hora actual.
-- **ETA anunciado** = `max(0, eta_modelo − (ahora − ts) − CABA_TS_OFFSET_S)`, con `CABA_TS_OFFSET_S` = 60 s (exportada por `PrediccionCore`). No cambia `ts_age_s` ni la hora del día del modelo. Falta validar el valor con más observaciones en parada (ver historial: corrimiento del sello 2026-11-14 y `pasos.md`).
+- **ETA anunciado** = `max(0, eta_modelo − (ahora − ts) − CABA_TS_OFFSET_S)`, con `CABA_TS_OFFSET_S` = 30 s desde 2026-12-15 (exportada por `PrediccionCore`; antes 60 s). No cambia `ts_age_s` ni la hora del día del modelo. Valor medido con los pasos en parada (ver historial: corrimiento del sello, 2026-12-12 y 2026-12-15, y `pasos.md`).
 - `predictFromRaw` toma `snapshotTs` y `tsOffsetS` en `opts` (por defecto `nowTs` y `CABA_TS_OFFSET_S`); el test de paridad pasa `tsOffsetS: 0` porque `path_reference.py` no aplica el corrimiento.
 - Sin `ts` o con ping de más de `maxPingAgeS`: no se predice.
 - ETA de un coche = mínimo entre los candidatos que pasan, descontada la antigüedad del ping. `start_unknown = 1` y `time_since_start = 0` siempre.
@@ -178,7 +178,7 @@ Los candidatos que sirven el punto, el grupo, el "coche de adelante" (campo a de
 
 ## Fórmulas literales de referencia
 
-- ETA anunciado: `= max(0, eta_modelo − (ahora − ts) − CABA_TS_OFFSET_S)` con `CABA_TS_OFFSET_S = 60`.
+- ETA anunciado: `= max(0, eta_modelo − (ahora − ts) − CABA_TS_OFFSET_S)` con `CABA_TS_OFFSET_S = 30`.
 - ETA consumido: `eta_model_s - discount <= 0` (el coche está en la parada o ya pasó) → "ahora".
 - Provisional: `group = provisional`, `status = provisional`.
 - Modelo y contrato de referencia en la app actual: `../prediccion colectivos/prediccion/INFERENCIA_PATH.md` (`prediccion/inference/path_reference.py`, `prediccion/v2/geo_assign.py`, `prediccion/v2/rows.py` para `encode_time_np`); informe del modelo v4: `../prediccion colectivos/data/ml/v4_sub/runs/INFORME.md`; latencia de fuentes: `../prediccion colectivos/analisis_latencia_fuentes/INFORME.md`. En la app actual la presentación usa `r.shape_id` (recorrido asignado) y `r.candidates` (candidatos que sirven el punto), `s.stops` (paradas con los nombres de sus recorridos) y `Prediccion.snap` (ajuste al recorrido, que llama a `snapToRoute`); en `bondi` los candidatos salen del `recorrido`.

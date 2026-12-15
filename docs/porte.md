@@ -216,7 +216,7 @@ Regla: lo que decide a qué recorrido y sentido va un coche se hace en el servic
 
 | Bloque (líneas) | Destino | Cómo | Notas |
 |---|---|---|---|
-| Constantes: `CONTRACT_MAJOR_SUPPORTED`, `FALLBACK_TLB_S`, `PROJECT_TIE_M`, `FALLBACK_M`, `CABA_TS_OFFSET_S`, `LLEGANDO_UMBRAL_S` (14-29) | `packages/core` | portar a TS | `CABA_TS_OFFSET_S = 60` es provisorio (sin verdad de campo): pasa a parámetro del paquete o de la config remota |
+| Constantes: `CONTRACT_MAJOR_SUPPORTED`, `FALLBACK_TLB_S`, `PROJECT_TIE_M`, `FALLBACK_M`, `CABA_TS_OFFSET_S`, `LLEGANDO_UMBRAL_S` (14-29) | `packages/core` | portar a TS | `CABA_TS_OFFSET_S = 30` (medido con pasos en campo, 2026-12-15; antes 60): pasa a parámetro del paquete o de la config remota |
 | `DIRECTION_RULE`, `ASSIGNMENT_KEYS` (26-30) | `packages/contratos` | portar el chequeo; el teléfono lee del manifest solo `tol_m`, `margin_m`, `stop_max_perp_m`, `stop_fallback_perp_m` | el resto de `manifest.assignment` es del servicio de identificación de recorrido |
 | `checkContract` (33) | `packages/contratos` | portar a TS | lo usan el teléfono y el validador de `red/paquete` |
 | `Shape` (49-128): proyección sobre el recorrido, `latlonAt`, empate `PROJECT_TIE_M` | `packages/core` | portar a TS | espejo de `path_reference.Shape` (paridad) |
