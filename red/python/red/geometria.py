@@ -253,3 +253,17 @@ class ShapeGeo:
         d = np.asarray(dist_m, dtype=np.float64)
         return np.interp(d, self.cum, self.lat), np.interp(d, self.cum, self.lon)
 
+
+def celdas_de_recorrido(points, base_m: float = 250.0) -> list[float]:
+    """Puntos medios de las celdas de `base_m` metros de un recorrido: `[lat0, lon0, lat1, lon1, ...]`.
+
+    Con `L` = largo del recorrido (`ShapeGeo`) hay `n = max(1, ceil(L / base_m))` celdas; el punto medio
+    de la celda `k` está a `min((k + 0.5) * base_m, L)` metros del inicio, interpolado sobre el recorrido
+    (la última celda puede ser parcial). Cada valor pasa por float32 y se redondea a 6 decimales, como
+    los `cells` del export del modelo. Es la definición de `shape_cell_midpoints` del modelo por tramos.
+    """
+    sg = ShapeGeo(points)
+    n = max(1, math.ceil(sg.length_m / base_m))
+    lat, lon = sg.latlon_at(np.minimum((np.arange(n) + 0.5) * base_m, sg.length_m))
+    plano = np.stack([lat.astype(np.float32), lon.astype(np.float32)], axis=1).reshape(-1)
+    return [round(float(x), 6) for x in plano]
