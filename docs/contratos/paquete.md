@@ -113,7 +113,7 @@ Parámetros que la app necesita para ubicar el punto del usuario y presentar el 
 ```
 {
   "punto_usuario": { "tol_m": 45, "margin_m": 20, "stop_max_perp_m": 100, "stop_fallback_perp_m": 25 },
-  "eta": { "ts_offset_s": 60, "min_rem_m": 100, "terminal_zone_m": 300, "stopped_mps": 0.5 },
+  "eta": { "ts_offset_s": 30, "min_rem_m": 100, "terminal_zone_m": 300, "stopped_mps": 0.5 },
   "ping": { "max_ping_age_s": 600 }
 }
 ```
@@ -124,7 +124,7 @@ Parámetros que la app necesita para ubicar el punto del usuario y presentar el 
 | `punto_usuario.margin_m` | m | 20 | `assignment.margin_m` |
 | `punto_usuario.stop_max_perp_m` | m | 100 | `assignment.stop_max_perp_m` |
 | `punto_usuario.stop_fallback_perp_m` | m | 25 | `assignment.stop_fallback_perp_m` |
-| `eta.ts_offset_s` | s | 60 | hoy `CABA_TS_OFFSET_S` en `public/prediccion/core.js` **[aprobada 2026-12-12]**: pasa al paquete para que corregirlo no toque la app (ver `modelo.md`). |
+| `eta.ts_offset_s` | s | 30 | (60 hasta 2026-12-15; medición en `historial.md`) hoy `CABA_TS_OFFSET_S` en `public/prediccion/core.js` **[aprobada 2026-12-12]**: pasa al paquete para que corregirlo no toque la app (ver `modelo.md`). |
 | `eta.min_rem_m` | m | 100 | `constants.min_rem_m` del modelo |
 | `eta.terminal_zone_m` | m | 300 | `constants.terminal_zone_m` (cabecera) |
 | `eta.stopped_mps` | m/s | 0,5 | `constants.stopped_mps` (coche quieto) |
