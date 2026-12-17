@@ -2,8 +2,25 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs"],
-      "project": ["scripts/**/*.mjs"]
+      "entry": [
+        "scripts/*.mjs"
+      ],
+      "project": [
+        "scripts/**/*.mjs"
+      ]
+    },
+    "apps/web": {
+      "entry": [
+        "lab/index.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "lab/**/*.{ts,tsx}",
+        "test/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "tailwindcss"
+      ]
     }
   }
 }

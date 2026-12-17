@@ -32,6 +32,8 @@ jobs:
         run: npm run limites
       - name: Tests (vitest)
         run: npm test
+      - name: Build de producto y laboratorio
+        run: npm run build -w @bondi/web
       - name: Tope de CLAUDE.md
         run: npm run claude-md
       - name: Reporte del laboratorio (solo informa)
