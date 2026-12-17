@@ -3,6 +3,8 @@
 Subcomandos:
   - validar: valida un paquete y devuelve 0 si es válido, 1 si tiene problemas
   - armar: arma un paquete desde las fuentes; 0 si lo logra, 1 si falla
+  - publicar: copia un paquete armado a un destino local; 0 si lo logra, 1 si falla
+  - rearmar: paquete nuevo con los mismos pesos; 0 (también «nada que armar»), 1 si falla
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from red.paquete import ErrorArmado, armar, rearmar, validar
+from red.paquete import ErrorArmado, ErrorPublicacion, armar, publicar, rearmar, validar
 
 
 def _numero(texto: str) -> int | float:
@@ -79,6 +81,11 @@ def main(argv: list[str] | None = None) -> int:
         "--fecha-agencias", help="Fecha AAAA-MM-DD (por defecto, hoy en BA)"
     )
 
+    # Subcomando `publicar`
+    parser_publicar = subparsers.add_parser("publicar", help="Publica un paquete armado")
+    parser_publicar.add_argument("carpeta", type=Path, help="Carpeta del paquete armado")
+    parser_publicar.add_argument("--destino", required=True, type=Path, help="Carpeta base")
+
     args = parser.parse_args(argv)
 
     if args.comando is None:
@@ -121,6 +128,15 @@ def main(argv: list[str] | None = None) -> int:
             print(error, file=sys.stderr)
             return 1
         print("nada que armar" if ruta is None else ruta)
+        return 0
+
+    if args.comando == "publicar":
+        try:
+            ruta = publicar(args.carpeta, args.destino)
+        except ErrorPublicacion as error:
+            print(error, file=sys.stderr)
+            return 1
+        print(ruta)
         return 0
 
     if args.comando == "validar":

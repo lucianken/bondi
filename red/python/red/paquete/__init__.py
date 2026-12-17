@@ -1127,7 +1127,9 @@ def validar(carpeta: Path | str) -> list[str]:
     return problemas
 
 
-# Al final: `armado` importa `validar` de este módulo.
+# Al final: `armado` y `publicar` importan `validar` de este módulo.
 from red.paquete.armado import ErrorArmado as ErrorArmado  # noqa: E402
 from red.paquete.armado import armar as armar  # noqa: E402
+from red.paquete.publicar import ErrorPublicacion as ErrorPublicacion  # noqa: E402
+from red.paquete.publicar import publicar as publicar  # noqa: E402
 from red.paquete.rearmado import rearmar as rearmar  # noqa: E402
