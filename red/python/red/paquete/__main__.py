@@ -11,7 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from red.paquete import ErrorArmado, armar, validar
+from red.paquete import ErrorArmado, armar, rearmar, validar
 
 
 def _numero(texto: str) -> int | float:
@@ -60,6 +60,25 @@ def main(argv: list[str] | None = None) -> int:
     parser_armar.add_argument("--ts-offset-s", type=_numero, default=30)
     parser_armar.add_argument("--max-ping-age-s", type=_numero, default=600)
 
+    # Subcomando `rearmar`
+    parser_rearmar = subparsers.add_parser(
+        "rearmar", help="Arma un paquete nuevo con los mismos pesos y recorridos nuevos"
+    )
+    for opcion in ("--base", "--line-shapes", "--paradas", "--salida"):
+        parser_rearmar.add_argument(opcion, required=True, type=Path)
+    parser_rearmar.add_argument(
+        "--calidad", type=Path, help="Fuente de calidad (por defecto, la del base)"
+    )
+    parser_rearmar.add_argument(
+        "--label-map", type=Path, help="LABEL_LINE_MAP (por defecto, el del base)"
+    )
+    parser_rearmar.add_argument(
+        "--paquete", help="Identificador AAAAMMDD-NN (por defecto, el próximo)"
+    )
+    parser_rearmar.add_argument(
+        "--fecha-agencias", help="Fecha AAAA-MM-DD (por defecto, hoy en BA)"
+    )
+
     args = parser.parse_args(argv)
 
     if args.comando is None:
@@ -84,6 +103,24 @@ def main(argv: list[str] | None = None) -> int:
             print(error, file=sys.stderr)
             return 1
         print(ruta)
+        return 0
+
+    if args.comando == "rearmar":
+        try:
+            ruta = rearmar(
+                base=args.base,
+                line_shapes=args.line_shapes,
+                paradas=args.paradas,
+                salida=args.salida,
+                calidad=args.calidad,
+                label_map=args.label_map,
+                paquete=args.paquete,
+                fecha_agencias=args.fecha_agencias,
+            )
+        except ErrorArmado as error:
+            print(error, file=sys.stderr)
+            return 1
+        print("nada que armar" if ruta is None else ruta)
         return 0
 
     if args.comando == "validar":
