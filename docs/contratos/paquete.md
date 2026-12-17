@@ -144,7 +144,7 @@ Calidad por línea y habilitación. Es la lista que hoy es `enabledLines` de `pr
 |---|---|---|---|
 | `habilitada` | booleano | no | Se predice solo si es `true` y la línea está en `modelo/manifest.json` `lines` (estados `habilitada`, `no_habilitada`, `sin_modelo`: ver `docs/specs/prediccion.md`). Cambiar de modelo no habilita líneas. |
 | `calidad` | `"baja"` | sí | Aviso de calidad (hoy `quality`). Ausente = sin aviso. La línea predice igual. **Provisorio** (ADR 0009): los avisos vigentes se decidieron con el MAE del próximo coche, que ya no se usa; se revisan con la capa 1. |
-| `nota` | string | sí | Motivo medido, sin punto final (hoy `qualityNote`). Obligatorio si hay `calidad`. Provisorio, como `calidad`. |
+| `nota` | string | sí | Motivo medido, sin punto final (hoy `qualityNote`). Opcional también con `calidad`: sin `nota`, la app muestra el aviso sin motivo (decisión del usuario 2026-12-17; hasta entonces era obligatorio con `calidad`; en producción 61, 88 y 164 llevan aviso sin motivo desde 2026-12-15). Provisorio, como `calidad`. |
 | `fantasma_pct` | número (%) | sí | Bondi fantasma de la capa 1 de la línea (ADR 0009, ARQUITECTURA §5 de `prediccion colectivos`). **[a definir]**: el paquete v0 no lo trae; lo llena F1.6 cuando exista la vara. El motor de destino (F7) lo pondera. |
 | `no_anunciado_pct` | número (%) | sí | Bondi no anunciado de la capa 1 de la línea. Ídem, **[a definir]**. |
 

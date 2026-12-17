@@ -2,6 +2,7 @@
 
 Subcomandos:
   - validar: valida un paquete y devuelve 0 si es válido, 1 si tiene problemas
+  - armar: arma un paquete desde las fuentes; 0 si lo logra, 1 si falla
 """
 
 from __future__ import annotations
@@ -10,7 +11,15 @@ import argparse
 import sys
 from pathlib import Path
 
-from red.paquete import validar
+from red.paquete import ErrorArmado, armar, validar
+
+
+def _numero(texto: str) -> int | float:
+    """Convierte `texto` a entero si lo es, o a float."""
+    try:
+        return int(texto)
+    except ValueError:
+        return float(texto)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         argv: argumentos de la línea de comandos (sin el nombre del script).
 
     Returns:
-        0 si todo está bien, 1 si hay problemas de validación, 2 si argparse falla.
+        0 si todo está bien, 1 si hay problemas de validación o de armado, 2 si argparse falla.
     """
     parser = argparse.ArgumentParser(
         prog="python -m red.paquete",
@@ -32,10 +41,50 @@ def main(argv: list[str] | None = None) -> int:
     parser_validar = subparsers.add_parser("validar", help="Valida un paquete")
     parser_validar.add_argument("carpeta", help="Ruta a la carpeta del paquete")
 
+    # Subcomando `armar`
+    parser_armar = subparsers.add_parser("armar", help="Arma un paquete desde las fuentes")
+    for opcion in (
+        "--export",
+        "--line-shapes",
+        "--paradas",
+        "--label-map",
+        "--calidad",
+        "--salida",
+    ):
+        parser_armar.add_argument(opcion, required=True, type=Path)
+    parser_armar.add_argument(
+        "--paquete", help="Identificador AAAAMMDD-NN (por defecto, el próximo)"
+    )
+    parser_armar.add_argument("--checkpoint", type=Path, help="Checkpoint .pt (solo su sha256)")
+    parser_armar.add_argument("--fecha-agencias", help="Fecha AAAA-MM-DD (por defecto, hoy en BA)")
+    parser_armar.add_argument("--ts-offset-s", type=_numero, default=30)
+    parser_armar.add_argument("--max-ping-age-s", type=_numero, default=600)
+
     args = parser.parse_args(argv)
 
     if args.comando is None:
         parser.error("se requiere un subcomando")
+
+    if args.comando == "armar":
+        try:
+            ruta = armar(
+                export=args.export,
+                line_shapes=args.line_shapes,
+                paradas=args.paradas,
+                label_map=args.label_map,
+                calidad=args.calidad,
+                salida=args.salida,
+                paquete=args.paquete,
+                fecha_agencias=args.fecha_agencias,
+                checkpoint=args.checkpoint,
+                ts_offset_s=args.ts_offset_s,
+                max_ping_age_s=args.max_ping_age_s,
+            )
+        except ErrorArmado as error:
+            print(error, file=sys.stderr)
+            return 1
+        print(ruta)
+        return 0
 
     if args.comando == "validar":
         carpeta = args.carpeta

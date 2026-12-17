@@ -255,15 +255,14 @@ def test_linea_invalida_en_modelo_manifest_se_rechaza_con_R4(paquete: Path):
 # --- Mutaciones de calidad que R5 debe rechazar ---
 
 
-def test_calidad_baja_sin_nota_se_rechaza_con_R5(paquete: Path):
-    """Si `calidad` es "baja", `nota` es obligatorio."""
+def test_calidad_baja_sin_nota_es_valida(paquete: Path):
+    """`nota` es opcional también con calidad "baja" (contrato, 2026-12-17)."""
     raiz = paquete
     calidad = _leer_json(raiz, "calidad.json")
     # La línea 39 tiene calidad "baja" y nota; le sacamos la nota
     del calidad["lineas"]["39"]["nota"]
     _escribir_json(raiz, "calidad.json", calidad)
-    problemas = validar(raiz)
-    assert _tiene_problema(problemas, "R5", "39"), "esperaba R5 por calidad 'baja' sin nota"
+    assert not _tiene_problema(validar(raiz), "R5")
 
 
 def test_linea_habilitada_que_no_esta_en_modelo_se_rechaza_con_R5(paquete: Path):

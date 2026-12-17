@@ -62,7 +62,7 @@ Falla con un mensaje por regla violada, que nombra línea y shape cuando corresp
 4. Cada línea habilitada (config de calidad) está en `manifest.lines` y tiene su archivo; `stops_m` presente en todos los shapes si `stops_feature`.
 5. Solo líneas 1–199; colores `#rrggbb`.
 6. `LABEL_LINE_MAP`: esquema v3, 1:1 sufijo → línea por vigencia, **sin solapamientos de vigencia** (`identificacion.md`).
-7. Calidad: toda línea con `quality` baja trae `qualityNote`; toda línea con calidad está habilitada.
+7. Calidad: toda línea con calidad está habilitada (`nota` es opcional desde 2026-12-17, ver `paquete.md`).
 8. **Recorridos de dibujo idénticos a los del modelo.** Para cada línea habilitada: los mismos `shapeId`; por shape, mismos `points` (a 6 decimales, como los escribe el export), mismo `length_m`; `stops_m` == `project_stops(points, paradas de dibujo)`; `cells` == `shape_cell_midpoints(points)` (tolerancia 1e-5 grados, la del export). Si `paquete.md` fija que dibujo y modelo son físicamente el mismo archivo, la regla pasa a: no existe una segunda copia de `points`, y `cells`/`stops_m` se derivan de ellos. (El caso que cierra: 2026-11-25/27, ADR 0003.)
 9. Humo de la inferencia: el ONNX carga en `onnxruntime` y la referencia (`red.path_reference`) predice un ETA finito y ≥ 0 sobre una fila por línea (extensión propuesta; no está en la lista del roadmap).
 

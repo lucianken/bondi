@@ -1,5 +1,5 @@
 {
-  "_doc": "Fuente de la habilitación y la calidad por línea (P3 de docs/porte.md, 2026-12-12). Una entrada por línea habilitada; una línea ausente no está habilitada. calidad: \"baja\" (opcional) con nota obligatoria: motivo medido, sin punto final. El armado del paquete la copia a calidad.json (docs/contratos/paquete.md). Origen: enabledLines de proyectoconsola/public/config/prediccion.json al 2026-12-12 (activeModel desaparece).",
+  "_doc": "Fuente de la habilitación y la calidad por línea (P3 de docs/porte.md, 2026-12-12). Una entrada por línea habilitada; una línea ausente no está habilitada. calidad: \"baja\" (opcional) y nota opcional: motivo medido, sin punto final. El armado del paquete la copia a calidad.json (docs/contratos/paquete.md). Origen: enabledLines de proyectoconsola/public/config/prediccion.json al 2026-12-17 (activeModel desaparece; 61, 88 y 164 habilitadas con aviso y sin motivo desde 2026-12-15).",
   "lineas": {
     "26": {
       "habilitada": true
@@ -422,6 +422,18 @@
     },
     "193": {
       "habilitada": true
+    },
+    "61": {
+      "habilitada": true,
+      "calidad": "baja"
+    },
+    "88": {
+      "habilitada": true,
+      "calidad": "baja"
+    },
+    "164": {
+      "habilitada": true,
+      "calidad": "baja"
     }
   }
 }

@@ -447,7 +447,7 @@ def _validar_calidad(manifest: dict[str, Any], carpeta: Path) -> list[str]:
                     f"R5: línea {linea} habilitada pero no tiene recorridos/{linea}.json"
                 )
 
-        # Si tiene calidad "baja", debe tener nota
+        # La calidad solo puede ser "baja" y en línea habilitada; la nota es opcional (2026-12-17)
         if "calidad" in datos:
             if datos["calidad"] != "baja":
                 problemas.append(
@@ -457,8 +457,6 @@ def _validar_calidad(manifest: dict[str, Any], carpeta: Path) -> list[str]:
                 problemas.append(
                     f"R5: calidad de línea {linea} solo puede estar en línea habilitada"
                 )
-            if "nota" not in datos or not datos["nota"]:
-                problemas.append(f"R5: línea {linea} con calidad 'baja' debe tener nota")
 
     return problemas
 
@@ -1127,3 +1125,8 @@ def validar(carpeta: Path | str) -> list[str]:
     problemas.extend(_validar_parametros(manifest, carpeta))
 
     return problemas
+
+
+# Al final: `armado` importa `validar` de este módulo.
+from red.paquete.armado import ErrorArmado as ErrorArmado  # noqa: E402
+from red.paquete.armado import armar as armar  # noqa: E402
