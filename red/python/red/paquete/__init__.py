@@ -1132,3 +1132,4 @@ from red.paquete.armado import ErrorArmado as ErrorArmado  # noqa: E402
 from red.paquete.armado import armar as armar  # noqa: E402
 from red.paquete.publicar import ErrorPublicacion as ErrorPublicacion  # noqa: E402
 from red.paquete.publicar import publicar as publicar  # noqa: E402
+from red.paquete.rearmado import rearmar as rearmar  # noqa: E402
